@@ -3,9 +3,8 @@ import { api } from "./api.js?v=6";
 const CHAVE_SESSAO = "monitor.sessao";
 
 /**
- * Matriz centralizada de permissões por perfil.
- * - ADMIN: acesso irrestrito ("*") a todas as telas e ações.
- * - USUARIO: lista configurável de telas/ações autorizadas (fácil de ajustar conforme decisão da equipe).
+ * Matriz de UI para exibir/ocultar controles conforme o perfil autenticado.
+ * A autorização efetiva é validada no back-end via JWT + [Authorize(Roles = "Admin")].
  */
 export const PERMISSOES_POR_PERFIL = {
   Admin: {
@@ -16,36 +15,27 @@ export const PERMISSOES_POR_PERFIL = {
   },
   Usuario: {
     rotulo: "USUÁRIO",
-    descricao: "Acesso de visualização e acompanhamento (permissões de escrita restritas ao Admin)",
-    // Ajuste aqui futuramente quais telas e ações o perfil USUÁRIO poderá acessar:
+    descricao: "Acesso de visualização e acompanhamento (operações de escrita restritas ao Admin)",
     telas: ["dashboard", "servicos", "alertas", "servico-detalhe"],
     acoes: ["verificar-agora"],
-  },
-};
-
-const CONTAS_FALLBACK_OFFLINE = {
-  admin: {
-    id: 1,
-    nome: "Carlos Eduardo (Admin TI)",
-    login: "admin",
-    senha: "admin123",
-    perfil: "Admin",
-    telasAutorizadas: ["*"],
-  },
-  usuario: {
-    id: 2,
-    nome: "Operador NOC (Usuário)",
-    login: "usuario",
-    senha: "usuario123",
-    perfil: "Usuario",
-    telasAutorizadas: PERMISSOES_POR_PERFIL.Usuario.telas,
   },
 };
 
 export function obterSessao() {
   try {
     const raw = localStorage.getItem(CHAVE_SESSAO);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+
+    const sessao = JSON.parse(raw);
+    if (!sessao?.token) return null;
+
+    // Verifica expiração local do JWT antes de usar a sessão
+    if (sessao.expiraEm && new Date(sessao.expiraEm).getTime() <= Date.now()) {
+      localStorage.removeItem(CHAVE_SESSAO);
+      return null;
+    }
+
+    return sessao;
   } catch {
     return null;
   }
@@ -79,7 +69,7 @@ export function podeExecutarAcao(idAcao, sessao = obterSessao()) {
 }
 
 /**
- * Garante que o usuário está logado e autorizado a abrir a tela atual.
+ * Garante que o usuário possui sessão válida e autorização para a tela atual.
  */
 export function exigirAutenticacao(idTela) {
   const sessao = obterSessao();
@@ -97,32 +87,10 @@ export function exigirAutenticacao(idTela) {
 }
 
 /**
- * Autentica contra `POST /api/auth/login` ou usa fallback local caso apenas o front-end esteja aberto.
+ * Autentica exclusivamente contra `POST /api/auth/login` na API (sem fallback offline).
  */
 export async function realizarLogin(login, senha) {
-  const loginLimpo = login.trim().toLowerCase();
-  try {
-    const resposta = await api.login({ login: loginLimpo, senha });
-    salvarSessao(resposta);
-    return resposta;
-  } catch (erro) {
-    // Se a API não estiver rodando (status 0), permite testar o front-end com as contas padrão
-    if (erro.status === 0) {
-      const conta = CONTAS_FALLBACK_OFFLINE[loginLimpo];
-      if (conta && conta.senha === senha) {
-        const sessaoLocal = {
-          id: conta.id,
-          nome: conta.nome,
-          login: conta.login,
-          perfil: conta.perfil,
-          token: "local-demo-token",
-          autenticadoEm: new Date().toISOString(),
-          telasAutorizadas: conta.telasAutorizadas,
-        };
-        salvarSessao(sessaoLocal);
-        return sessaoLocal;
-      }
-    }
-    throw erro;
-  }
+  const resposta = await api.login({ login: login.trim().toLowerCase(), senha });
+  salvarSessao(resposta);
+  return resposta;
 }

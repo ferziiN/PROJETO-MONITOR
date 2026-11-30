@@ -39,6 +39,7 @@ services:
       BancoDeDados__Provedor: PostgreSQL
       BancoDeDados__AplicarMigrationsAoIniciar: "true"
       ConnectionStrings__MonitorDb: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-monitor};Username=${POSTGRES_USER:-monitor};Password=${POSTGRES_PASSWORD:-monitor}"
+      Jwt__ChaveSecreta: "${JWT_SECRET:-TroqueEstaChaveSecretaEmProducaoCom32OuMaisCaracteres!}"
       Monitoramento__Habilitado: "true"
       Monitoramento__IntervaloVarreduraSegundos: "5"
       Monitoramento__TimeoutSegundos: "5"

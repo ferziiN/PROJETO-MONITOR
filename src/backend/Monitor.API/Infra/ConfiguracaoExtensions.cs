@@ -1,10 +1,16 @@
 using System.Net;
+using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
-using Monitor.API.Controllers;
+using Microsoft.IdentityModel.Tokens;
 using Monitor.API.Data;
 using Monitor.API.Models;
+using Monitor.API.Services.Auth;
 using Monitor.API.Services.Monitoramento;
 
 namespace Monitor.API.Infra;
@@ -15,6 +21,7 @@ namespace Monitor.API.Infra;
 public static class ConfiguracaoExtensions
 {
     public const string PoliticaCors = "Frontend";
+    public const string PoliticaRateLimitLogin = "login";
 
     public static IServiceCollection AdicionarApi(this IServiceCollection services)
     {
@@ -29,6 +36,61 @@ public static class ConfiguracaoExtensions
         services.AddOpenApi();
         services.AddProblemDetails();
         services.AddHealthChecks().AddCheck<BancoDeDadosHealthCheck>("database");
+
+        return services;
+    }
+
+    public static IServiceCollection AdicionarAutenticacao(this IServiceCollection services, IConfiguration config)
+    {
+        var secao = config.GetSection(JwtOptions.Secao);
+        services.Configure<JwtOptions>(secao);
+        var opcoes = secao.Get<JwtOptions>() ?? new JwtOptions();
+
+        if (string.IsNullOrWhiteSpace(opcoes.ChaveSecreta) || opcoes.ChaveSecreta.Length < 32)
+        {
+            throw new InvalidOperationException(
+                "Jwt:ChaveSecreta não configurada ou muito curta (mínimo 32 caracteres). Defina no appsettings ou variável Jwt__ChaveSecreta.");
+        }
+
+        var chave = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(opcoes.ChaveSecreta));
+
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(o =>
+            {
+                o.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = opcoes.Emissor,
+                    ValidateAudience = true,
+                    ValidAudience = opcoes.Audiencia,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = chave,
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromMinutes(1)
+                };
+            });
+
+        services.AddAuthorization();
+
+        // Limita tentativas de login para mitigar força bruta (10 req / minuto por IP).
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy(PoliticaRateLimitLogin, context =>
+            {
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
+            });
+        });
+
+        services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+        services.AddSingleton<ITokenService, TokenService>();
 
         return services;
     }
@@ -101,7 +163,7 @@ public static class ConfiguracaoExtensions
 
     /// <summary>
     /// Inicializa o esquema do banco ao iniciar (MigrateAsync para PostgreSQL, EnsureCreatedAsync para SQLite)
-    /// e popula usuários padrão (admin / usuario) e serviços de demonstração.
+    /// e popula usuários padrão (admin / usuario) com hash PBKDF2 e serviços de demonstração.
     /// </summary>
     public static async Task AplicarMigrationsAsync(this WebApplication app)
     {
@@ -111,13 +173,13 @@ public static class ConfiguracaoExtensions
         {
             await using var scope = app.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<MonitorDbContext>();
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
             var provedor = app.Configuration["BancoDeDados:Provedor"] ?? "PostgreSQL";
 
             if (string.Equals(provedor, "Sqlite", StringComparison.OrdinalIgnoreCase))
             {
                 await db.Database.EnsureCreatedAsync();
 
-                // Caso o arquivo SQLite seja de uma versão anterior do esquema (sem tabela usuarios), recria em dev.
                 try
                 {
                     _ = await db.Usuarios.AnyAsync();
@@ -138,26 +200,47 @@ public static class ConfiguracaoExtensions
 
             if (!await db.Usuarios.AnyAsync())
             {
-                db.Usuarios.AddRange(
-                    new Usuario
-                    {
-                        Nome = "Carlos Eduardo (Admin TI)",
-                        Login = "admin",
-                        SenhaHash = AuthController.GerarHashSimples("admin123"),
-                        Perfil = PerfilUsuario.Admin,
-                        Ativo = true
-                    },
-                    new Usuario
-                    {
-                        Nome = "Operador NOC (Usuário)",
-                        Login = "usuario",
-                        SenhaHash = AuthController.GerarHashSimples("usuario123"),
-                        Perfil = PerfilUsuario.Usuario,
-                        Ativo = true
-                    });
+                var admin = new Usuario
+                {
+                    Nome = "Carlos Eduardo (Admin TI)",
+                    Login = "admin",
+                    Perfil = PerfilUsuario.Admin,
+                    Ativo = true
+                };
+                admin.SenhaHash = hasher.HashPassword(admin, "admin123");
 
+                var operador = new Usuario
+                {
+                    Nome = "Operador NOC (Usuário)",
+                    Login = "usuario",
+                    Perfil = PerfilUsuario.Usuario,
+                    Ativo = true
+                };
+                operador.SenhaHash = hasher.HashPassword(operador, "usuario123");
+
+                db.Usuarios.AddRange(admin, operador);
                 await db.SaveChangesAsync();
-                app.Logger.LogInformation("Perfis padrão 'admin' e 'usuario' criados.");
+                app.Logger.LogInformation("Perfis padrão 'admin' e 'usuario' criados com hash PBKDF2.");
+            }
+            else if (app.Environment.IsDevelopment())
+            {
+                // Migra automaticamente hashes legados (SHA-256) das contas padrão em dev para PBKDF2.
+                var usuarios = await db.Usuarios.ToListAsync();
+                var atualizou = false;
+                foreach (var u in usuarios)
+                {
+                    if (!u.SenhaHash.StartsWith("AQAAAA", StringComparison.Ordinal))
+                    {
+                        var senhaPadrao = u.Login == "admin" ? "admin123" : "usuario123";
+                        u.SenhaHash = hasher.HashPassword(u, senhaPadrao);
+                        atualizou = true;
+                    }
+                }
+                if (atualizou)
+                {
+                    await db.SaveChangesAsync();
+                    app.Logger.LogInformation("Hashes de senha legados atualizados para PBKDF2.");
+                }
             }
 
             if (app.Configuration.GetValue<bool>("BancoDeDados:PopularDadosIniciais")

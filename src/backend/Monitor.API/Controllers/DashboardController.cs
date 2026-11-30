@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Monitor.API.DTOs.Dashboard;
 using Monitor.API.Services;
@@ -5,6 +6,7 @@ using Monitor.API.Services;
 namespace Monitor.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/dashboard")]
 [Produces("application/json")]
 public class DashboardController(IDashboardService dashboardService) : ControllerBase
@@ -15,4 +17,3 @@ public class DashboardController(IDashboardService dashboardService) : Controlle
     public async Task<IActionResult> Obter(CancellationToken ct)
         => Ok(await dashboardService.ObterResumoAsync(ct));
 }
-

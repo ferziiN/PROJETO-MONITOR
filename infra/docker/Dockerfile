@@ -4,7 +4,7 @@
 #   docker build -f infra/docker/Dockerfile -t monitor-api:latest .
 # =============================================================================
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0-preview AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copia o csproj primeiro para aproveitar o cache de restore do Docker
@@ -19,7 +19,7 @@ RUN dotnet publish src/backend/Monitor.API/Monitor.API.csproj \
     /p:UseAppHost=false
 
 # Imagem final enxuta (apenas runtime ASP.NET Core)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-preview AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 # Instala curl para healthcheck do container

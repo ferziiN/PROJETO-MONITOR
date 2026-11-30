@@ -19,4 +19,12 @@ public record LoginResponse(
     PerfilUsuario Perfil,
     string Token,
     DateTime AutenticadoEm,
+    DateTime ExpiraEm,
+    IReadOnlyList<string> TelasAutorizadas);
+
+public record UsuarioAutenticadoResponse(
+    int Id,
+    string Nome,
+    string Login,
+    PerfilUsuario Perfil,
     IReadOnlyList<string> TelasAutorizadas);

@@ -153,10 +153,11 @@ A ideia central é: **construir de dentro pra fora**. Primeiro o coração do si
 - [✅] Listar serviços monitorados em tabela com busca, filtro por status e indicadores coloridos (🟢🔴🟡)
 - [✅] Atualização automática dos dados (polling a cada X segundos)
 
-#### 3.3 — Autenticação e Controle de Acesso por Perfil (ADMIN vs USUÁRIO)
+#### 3.3 — Autenticação JWT e Controle de Acesso por Perfil (ADMIN vs USUÁRIO)
 - [✅] Criar tela de **Login** estilizada (`pages/login.html` + `js/login.js`) no padrão visual dark da plataforma
-- [✅] Criar endpoint de autenticação (`POST /api/auth/login`) e tabela `usuarios` com perfis `Admin` e `Usuario`
-- [✅] Garantir que o **Login ADMIN** tenha acesso irrestrito a todas as telas e ações
+- [✅] Emitir **JWT assinado (HMAC-SHA256)** em `POST /api/auth/login`, validar sessão em `GET /api/auth/me` e armazenar senhas com **PBKDF2 (`PasswordHasher<Usuario>`)**
+- [✅] Proteger todas as rotas da API com `[Authorize]`, restringir mutações com `[Authorize(Roles = "Admin")]` e aplicar rate limiting no login
+- [✅] Enviar `Authorization: Bearer <token>` no front-end e remover credenciais hardcoded/fallback offline
 - [✅] Estruturar matriz de permissões configurável (`PERMISSOES_POR_PERFIL` em `js/auth.js`) para o **Login USUÁRIO**, permitindo decidir e ajustar os acessos autorizados posteriormente
 
 #### 3.4 — Página de cadastro de serviços (Restrita ao perfil ADMIN)

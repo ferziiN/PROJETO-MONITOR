@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ---------------------------------------------------------------------------
 builder.Services
     .AdicionarApi()
+    .AdicionarAutenticacao(builder.Configuration)
     .AdicionarBancoDeDados(builder.Configuration)
     .AdicionarMonitoramento(builder.Configuration)
     .AdicionarCors(builder.Configuration);
@@ -36,6 +37,9 @@ if (app.Environment.IsDevelopment())
 // Obs.: sem UseHttpsRedirection — em produção o TLS é encerrado no Nginx (proxy reverso).
 
 app.UseCors(ConfiguracaoExtensions.PoliticaCors);
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health");

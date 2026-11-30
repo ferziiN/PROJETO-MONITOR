@@ -1,7 +1,7 @@
 import { obterSessao, realizarLogin } from "./auth.js?v=6";
-import { esconderMensagem, mostrarMensagem } from "./utils.js?v=6";
+import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=6";
 
-// Se já estiver autenticado, vai direto para a Home/Dashboard
+// Se já estiver autenticado com token válido, vai direto para a Home/Dashboard
 if (obterSessao()) {
   window.location.replace("dashboard.html");
 }
@@ -12,6 +12,10 @@ const inputSenha = document.getElementById("senha");
 const btnEntrar = document.getElementById("btn-entrar");
 const mensagem = document.getElementById("mensagem");
 const botoesDemo = document.querySelectorAll(".card-perfil-demo");
+
+if (obterParametroUrl("sessaoExpirada") === "1") {
+  mostrarMensagem(mensagem, "Sua sessão expirou ou o token é inválido. Faça login novamente.");
+}
 
 botoesDemo.forEach((btn) => {
   btn.addEventListener("click", () => {

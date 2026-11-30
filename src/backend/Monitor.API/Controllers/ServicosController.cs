@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Monitor.API.DTOs.Servicos;
 using Monitor.API.DTOs.Verificacoes;
@@ -9,8 +10,11 @@ namespace Monitor.API.Controllers;
 
 /// <summary>
 /// CRUD de serviços monitorados + consultas de status, histórico e métricas.
+/// Leitura e verificação manual: qualquer usuário autenticado.
+/// Cadastro, edição, pausa e exclusão: exclusivo do perfil Admin.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/servicos")]
 [Produces("application/json")]
 public class ServicosController(
@@ -36,6 +40,7 @@ public class ServicosController(
 
     /// <summary>Cadastra um novo serviço. A primeira verificação ocorre no próximo ciclo.</summary>
     [HttpPost]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
     [ProducesResponseType<ServicoResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Criar([FromBody] CriarServicoRequest request, CancellationToken ct)
@@ -46,6 +51,7 @@ public class ServicosController(
 
     /// <summary>Atualiza todos os dados de um serviço.</summary>
     [HttpPut("{id:int}")]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
     [ProducesResponseType<ServicoResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -57,6 +63,7 @@ public class ServicosController(
 
     /// <summary>Ativa ou desativa o monitoramento do serviço.</summary>
     [HttpPatch("{id:int}/ativo")]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
     [ProducesResponseType<ServicoResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AlterarMonitoramento(int id, [FromBody] AlterarMonitoramentoRequest request, CancellationToken ct)
@@ -67,6 +74,7 @@ public class ServicosController(
 
     /// <summary>Remove o serviço e todo o seu histórico de verificações.</summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Remover(int id, CancellationToken ct)

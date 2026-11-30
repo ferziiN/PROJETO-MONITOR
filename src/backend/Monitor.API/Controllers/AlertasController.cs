@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Monitor.API.Data;
 using Monitor.API.DTOs;
 using Monitor.API.DTOs.Alertas;
+using Monitor.API.Models;
 
 namespace Monitor.API.Controllers;
 
@@ -10,6 +12,7 @@ namespace Monitor.API.Controllers;
 /// Consulta e reconhecimento de alertas gerados pelo monitoramento (Sprint 5).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/alertas")]
 [Produces("application/json")]
 public class AlertasController(MonitorDbContext db) : ControllerBase
@@ -40,8 +43,9 @@ public class AlertasController(MonitorDbContext db) : ControllerBase
         return Ok(alertas.Select(a => a.ParaResponse()).ToList());
     }
 
-    /// <summary>Marca um alerta específico como reconhecido pelo operador.</summary>
+    /// <summary>Marca um alerta específico como reconhecido pelo operador (Admin).</summary>
     [HttpPatch("{id:long}/reconhecer")]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
     [ProducesResponseType<AlertaResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Reconhecer(long id, CancellationToken ct)
@@ -60,8 +64,9 @@ public class AlertasController(MonitorDbContext db) : ControllerBase
         return Ok(alerta.ParaResponse());
     }
 
-    /// <summary>Marca todos os alertas pendentes como reconhecidos.</summary>
+    /// <summary>Marca todos os alertas pendentes como reconhecidos (Admin).</summary>
     [HttpPost("reconhecer-todos")]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> ReconhecerTodos([FromQuery] int? servicoId = null, CancellationToken ct = default)
     {

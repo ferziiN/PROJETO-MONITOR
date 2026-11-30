@@ -1,18 +1,38 @@
 @Monitor.API_HostAddress = http://localhost:5094
 
-### Health check da própria API (inclui conexão com o banco configurado)
+### Health check público da própria API (inclui conexão com o banco configurado)
 GET {{Monitor.API_HostAddress}}/health
+
+### 1) Login ADMIN (copie o token retornado para as requisições abaixo)
+# @name loginAdmin
+POST {{Monitor.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "login": "admin",
+  "senha": "admin123"
+}
+
+### Token extraído automaticamente (compatível com REST Client / Visual Studio)
+@token = {{loginAdmin.response.body.token}}
+
+### 2) Validar token atual (/api/auth/me)
+GET {{Monitor.API_HostAddress}}/api/auth/me
+Authorization: Bearer {{token}}
 
 ### Dashboard — resumo geral + alertas ativos
 GET {{Monitor.API_HostAddress}}/api/dashboard
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ### Listar serviços (filtros opcionais: ?ativo=true&status=Online)
 GET {{Monitor.API_HostAddress}}/api/servicos
+Authorization: Bearer {{token}}
 Accept: application/json
 
-### Cadastrar serviço
+### Cadastrar serviço (requer perfil Admin)
 POST {{Monitor.API_HostAddress}}/api/servicos
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -25,62 +45,42 @@ Content-Type: application/json
   "ativo": true
 }
 
-### Cadastrar serviço que vai ficar OFFLINE (porta fechada)
-POST {{Monitor.API_HostAddress}}/api/servicos
-Content-Type: application/json
-
-{
-  "nome": "API Teste (offline)",
-  "endereco": "localhost",
-  "porta": 59999,
-  "endpoint": "/health",
-  "tipo": "Http",
-  "intervaloSegundos": 30
-}
-
 ### Buscar por ID
 GET {{Monitor.API_HostAddress}}/api/servicos/1
+Authorization: Bearer {{token}}
 
-### Atualizar
-PUT {{Monitor.API_HostAddress}}/api/servicos/1
-Content-Type: application/json
-
-{
-  "nome": "Google (editado)",
-  "endereco": "www.google.com",
-  "endpoint": "/",
-  "tipo": "Https",
-  "intervaloSegundos": 60,
-  "ativo": true
-}
-
-### Pausar / retomar monitoramento
+### Pausar / retomar monitoramento (requer perfil Admin)
 PATCH {{Monitor.API_HostAddress}}/api/servicos/1/ativo
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ativo": false }
 
 ### Status atual
 GET {{Monitor.API_HostAddress}}/api/servicos/1/status
+Authorization: Bearer {{token}}
 
 ### Histórico de verificações
 GET {{Monitor.API_HostAddress}}/api/servicos/1/verificacoes?limite=20
+Authorization: Bearer {{token}}
 
 ### Verificar agora (manual)
 POST {{Monitor.API_HostAddress}}/api/servicos/1/verificar
+Authorization: Bearer {{token}}
 
 ### Métricas (30m, 1h, 24h, 7d...)
 GET {{Monitor.API_HostAddress}}/api/servicos/1/metricas?periodo=24h
+Authorization: Bearer {{token}}
 
-### Listar alertas (filtros opcionais: ?apenasNaoReconhecidos=true&servicoId=1)
+### Listar alertas
 GET {{Monitor.API_HostAddress}}/api/alertas
+Authorization: Bearer {{token}}
 Accept: application/json
 
-### Reconhecer um alerta
-PATCH {{Monitor.API_HostAddress}}/api/alertas/1/reconhecer
-
-### Reconhecer todos os alertas pendentes
+### Reconhecer todos os alertas pendentes (requer perfil Admin)
 POST {{Monitor.API_HostAddress}}/api/alertas/reconhecer-todos
+Authorization: Bearer {{token}}
 
-### Remover serviço
+### Remover serviço (requer perfil Admin)
 DELETE {{Monitor.API_HostAddress}}/api/servicos/1
+Authorization: Bearer {{token}}

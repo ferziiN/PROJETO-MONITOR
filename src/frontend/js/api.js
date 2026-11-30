@@ -1,5 +1,7 @@
 import { CONFIG } from "./config.js?v=6";
 
+const CHAVE_SESSAO = "monitor.sessao";
+
 /**
  * Erro lançado quando a API responde com status de erro.
  * `detalhes` contém o ProblemDetails retornado (title, detail, errors...).
@@ -14,30 +16,76 @@ export class ErroApi extends Error {
   }
 }
 
-async function requisitar(caminho, { metodo = "GET", corpo } = {}) {
+function obterTokenAtual() {
+  try {
+    const raw = localStorage.getItem(CHAVE_SESSAO);
+    return raw ? JSON.parse(raw)?.token ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
+async function requisitar(caminho, { metodo = "GET", corpo, autenticado = true } = {}) {
+  const headers = {};
+  if (corpo) headers["Content-Type"] = "application/json";
+
+  if (autenticado) {
+    const token = obterTokenAtual();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
   let resposta;
   try {
     resposta = await fetch(`${CONFIG.API_URL}${caminho}`, {
       method: metodo,
-      headers: corpo ? { "Content-Type": "application/json" } : undefined,
+      headers: Object.keys(headers).length > 0 ? headers : undefined,
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
   } catch {
     throw new ErroApi(0, { title: "Não foi possível conectar à API. Ela está em execução?" });
   }
 
+  // Sessão expirada ou token inválido: limpa o armazenamento e redireciona ao login.
+  if (resposta.status === 401 && autenticado) {
+    localStorage.removeItem(CHAVE_SESSAO);
+    if (!window.location.pathname.endsWith("/login.html")) {
+      window.location.replace("login.html?sessaoExpirada=1");
+    }
+    throw new ErroApi(401, { title: "Sessão expirada. Faça login novamente." });
+  }
+
+  if (resposta.status === 403) {
+    throw new ErroApi(403, {
+      title: "Acesso negado",
+      detail: "Seu perfil não possui permissão para executar esta operação (requer perfil ADMIN).",
+    });
+  }
+
+  if (resposta.status === 429) {
+    throw new ErroApi(429, {
+      title: "Muitas tentativas",
+      detail: "Aguarde um minuto antes de tentar fazer login novamente.",
+    });
+  }
+
   if (resposta.status === 204) return null;
 
   const texto = await resposta.text();
-  const dados = texto ? JSON.parse(texto) : null;
+  let dados = null;
+  try {
+    dados = texto ? JSON.parse(texto) : null;
+  } catch {
+    dados = { title: texto };
+  }
 
   if (!resposta.ok) throw new ErroApi(resposta.status, dados);
   return dados;
 }
 
-/** Cliente da API REST do Monitor. */
+/** Cliente da API REST do Monitor (envia JWT automaticamente via Authorization: Bearer). */
 export const api = {
-  login: (credenciais) => requisitar("/api/auth/login", { metodo: "POST", corpo: credenciais }),
+  login: (credenciais) => requisitar("/api/auth/login", { metodo: "POST", corpo: credenciais, autenticado: false }),
+  me: () => requisitar("/api/auth/me"),
   dashboard: () => requisitar("/api/dashboard"),
 
   listarServicos: () => requisitar("/api/servicos"),
