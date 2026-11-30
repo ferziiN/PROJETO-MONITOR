@@ -99,6 +99,9 @@ export const api = {
   statusServico: (id) => requisitar(`/api/servicos/${id}/status`),
   verificacoes: (id, limite = 50) => requisitar(`/api/servicos/${id}/verificacoes?limite=${limite}`),
   metricas: (id, periodo = "24h") => requisitar(`/api/servicos/${id}/metricas?periodo=${periodo}`),
+  telemetria: (id, limite = 40) => requisitar(`/api/servicos/${id}/telemetria?limite=${limite}`),
+  agenteToken: (id) => requisitar(`/api/servicos/${id}/agente-token`),
+  rotacionarAgenteToken: (id) => requisitar(`/api/servicos/${id}/agente-token/rotacionar`, { metodo: "POST" }),
   verificarAgora: (id) => requisitar(`/api/servicos/${id}/verificar`, { metodo: "POST" }),
 
   listarAlertas: (params = "") => requisitar(`/api/alertas${params}`),

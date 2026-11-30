@@ -261,7 +261,7 @@ Estas funcionalidades **não são prioridade agora**, mas devem ser consideradas
 | Funcionalidade | Prioridade | Complexidade | Status |
 |---|---|---|---|
 | Autenticação, Login e Perfis (`ADMIN` / `USUÁRIO`) | 🔴 Alta | Média | ✅ Implementado (permissões finas do `USUÁRIO` configuráveis) |
-| Agente de monitoramento (CPU, RAM, disco) | 🟡 Média | Alta | 📋 Analisado em `ANALISE-MONITORAMENTO-COMPLETO.md` |
+| Agente de monitoramento (CPU, RAM, disco) | 🟡 Média | Alta | ✅ Implementado (`POST /api/metricas`, `agente-monitor.sh`/`.ps1` e medidores no Dashboard) |
 | Monitoramento de containers Docker | 🟡 Média | Média | ⏳ Futuro |
 | CI/CD (deploy automatizado) | 🟡 Média | Média | ⏳ Futuro |
 | Refinamento de permissões do perfil `USUÁRIO` | 🟡 Média | Baixa | 🔄 A definir pela equipe |

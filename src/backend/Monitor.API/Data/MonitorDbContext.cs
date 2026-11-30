@@ -10,6 +10,7 @@ public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbCo
 {
     public DbSet<Servico> Servicos => Set<Servico>();
     public DbSet<Verificacao> Verificacoes => Set<Verificacao>();
+    public DbSet<MetricaServidor> MetricasServidor => Set<MetricaServidor>();
     public DbSet<Alerta> Alertas => Set<Alerta>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
 

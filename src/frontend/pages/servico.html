@@ -64,6 +64,57 @@
           <div class="barra-uptime" id="barra-uptime" title="Histórico visual de status das últimas verificações"></div>
         </section>
 
+        <section class="card" id="secao-telemetria">
+          <div class="cabecalho-card">
+            <div>
+              <h2>Telemetria de Hardware (Mini-Agente)</h2>
+              <p class="subtitulo" id="telemetria-meta">Aguardando leituras de CPU, RAM e Disco da VM…</p>
+            </div>
+            <span class="status desconhecido" id="badge-agente">Sem agente</span>
+          </div>
+
+          <div class="grade-telemetria">
+            <div class="medidor-card">
+              <div class="medidor-topo">
+                <span class="medidor-rotulo">CPU</span>
+                <span class="medidor-valor" id="metrica-cpu">--</span>
+              </div>
+              <div class="barra-progresso"><div class="preenchimento" id="barra-cpu" style="width:0%"></div></div>
+              <div class="medidor-detalhe" id="detalhe-cpu">Sem leitura</div>
+            </div>
+
+            <div class="medidor-card">
+              <div class="medidor-topo">
+                <span class="medidor-rotulo">Memória RAM</span>
+                <span class="medidor-valor" id="metrica-ram">--</span>
+              </div>
+              <div class="barra-progresso"><div class="preenchimento" id="barra-ram" style="width:0%"></div></div>
+              <div class="medidor-detalhe" id="detalhe-ram">Sem leitura</div>
+            </div>
+
+            <div class="medidor-card">
+              <div class="medidor-topo">
+                <span class="medidor-rotulo">Disco</span>
+                <span class="medidor-valor" id="metrica-disco">--</span>
+              </div>
+              <div class="barra-progresso"><div class="preenchimento" id="barra-disco" style="width:0%"></div></div>
+              <div class="medidor-detalhe" id="detalhe-disco">Sem leitura</div>
+            </div>
+          </div>
+
+          <div class="agente-box oculto" id="box-agente-admin">
+            <div class="cabecalho-card" style="margin-bottom:0">
+              <span class="subtitulo"><strong>Instalação na VM (Exclusivo ADMIN)</strong> · Token: <span class="mono" id="agente-token-valor">…</span></span>
+              <div class="acoes">
+                <button type="button" class="botao pequeno" id="btn-copiar-linux">Copiar Linux (.sh)</button>
+                <button type="button" class="botao pequeno" id="btn-copiar-windows">Copiar Windows (.ps1)</button>
+                <button type="button" class="botao pequeno perigo" id="btn-rotacionar-token">Rotacionar Token</button>
+              </div>
+            </div>
+            <div class="agente-comando" id="agente-comando-preview"></div>
+          </div>
+        </section>
+
         <section class="card">
           <h2>Configuração</h2>
           <dl class="detalhes" id="detalhes"></dl>

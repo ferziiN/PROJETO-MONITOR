@@ -22,6 +22,9 @@ public class ServicoConfiguration : IEntityTypeConfiguration<Servico>
 
         builder.Property(s => s.IntervaloSegundos).IsRequired();
         builder.Property(s => s.Ativo).HasDefaultValue(true);
+        builder.Property(s => s.AgenteToken).HasMaxLength(80).IsRequired();
+
+        builder.HasIndex(s => s.AgenteToken).IsUnique();
 
         builder.HasMany(s => s.Verificacoes)
             .WithOne(v => v.Servico)

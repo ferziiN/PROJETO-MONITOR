@@ -738,6 +738,84 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .barra-uptime .bloco.offline { background: var(--cor-offline); }
 .barra-uptime .bloco.atencao { background: var(--cor-atencao); }
 
+/* ---------- Telemetria de Hardware (CPU, RAM e Disco) ---------- */
+.grade-telemetria {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.medidor-card {
+  padding: 16px;
+  border-radius: var(--raio);
+  background: var(--cor-superficie-2);
+  border: 1px solid var(--cor-borda);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.medidor-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.medidor-rotulo {
+  font-size: .78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--cor-texto-suave);
+}
+.medidor-valor {
+  font-size: 1.55rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.barra-progresso {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+  overflow: hidden;
+}
+.barra-progresso .preenchimento {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cor-online);
+  transition: width .35s var(--curva-apple), background .25s ease;
+}
+.barra-progresso .preenchimento.atencao { background: var(--cor-atencao); }
+.barra-progresso .preenchimento.critico { background: var(--cor-offline); }
+.medidor-detalhe {
+  font-size: .76rem;
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agente-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--raio);
+  background: var(--cor-fundo);
+  border: 1px dashed var(--cor-borda-forte);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.agente-comando {
+  font-family: var(--fonte-mono);
+  font-size: .78rem;
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  padding: 10px 12px;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--cor-borda);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
 /* ---------- Tabela ---------- */
 .tabela-wrapper { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -1044,6 +1122,7 @@ tr.inativo { opacity: .5; }
   .formulario { grid-template-columns: 1fr; }
   .grade-perfis { grid-template-columns: 1fr; }
   .grade-atalhos { grid-template-columns: 1fr; }
+  .grade-telemetria { grid-template-columns: 1fr; }
   .grade-resumo {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));

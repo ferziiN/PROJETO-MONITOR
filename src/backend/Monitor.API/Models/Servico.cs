@@ -1,7 +1,9 @@
+using System.Security.Cryptography;
+
 namespace Monitor.API.Models;
 
 /// <summary>
-/// Serviço (HTTP/HTTPS) cadastrado para monitoramento.
+/// Serviço (HTTP/HTTPS) cadastrado para monitoramento, com token opcional para o Mini-Agente de hardware.
 /// </summary>
 public class Servico
 {
@@ -27,6 +29,9 @@ public class Servico
     /// <summary>Define se o monitoramento está habilitado.</summary>
     public bool Ativo { get; set; } = true;
 
+    /// <summary>API Key utilizada pelo Mini-Agente na VM para enviar métricas de CPU/RAM/Disco.</summary>
+    public string AgenteToken { get; set; } = GerarAgenteToken();
+
     public DateTime CriadoEm { get; set; }
     public DateTime AtualizadoEm { get; set; }
 
@@ -43,6 +48,7 @@ public class Servico
     public DateTime? ProximaVerificacaoEm { get; set; }
 
     public ICollection<Verificacao> Verificacoes { get; set; } = new List<Verificacao>();
+    public ICollection<MetricaServidor> MetricasServidor { get; set; } = new List<MetricaServidor>();
 
     /// <summary>
     /// Monta a URL completa que será consultada (ex.: https://api.exemplo.com:443/health).
@@ -59,5 +65,7 @@ public class Servico
 
         return builder.Uri;
     }
-}
 
+    public static string GerarAgenteToken() =>
+        $"mon_{Convert.ToHexString(RandomNumberGenerator.GetBytes(20)).ToLowerInvariant()}";
+}

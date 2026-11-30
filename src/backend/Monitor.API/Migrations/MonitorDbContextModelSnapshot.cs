@@ -71,6 +71,58 @@ namespace Monitor.API.Migrations
                     b.ToTable("alertas", (string)null);
                 });
 
+            modelBuilder.Entity("Monitor.API.Models.MetricaServidor", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ColetadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("CpuPercentual")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DiscoPercentual")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("DiscoTotalGb")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("DiscoUsadoGb")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Hostname")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<double>("RamPercentual")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("RamTotalMb")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("RamUsadaMb")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("ServicoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SistemaOperacional")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ColetadoEm");
+
+                    b.HasIndex("ServicoId", "ColetadoEm");
+
+                    b.ToTable("metricas_servidor", (string)null);
+                });
+
             modelBuilder.Entity("Monitor.API.Models.Servico", b =>
                 {
                     b.Property<int>("Id")
@@ -78,6 +130,11 @@ namespace Monitor.API.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AgenteToken")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<bool>("Ativo")
                         .ValueGeneratedOnAdd()
@@ -133,6 +190,9 @@ namespace Monitor.API.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AgenteToken")
+                        .IsUnique();
 
                     b.HasIndex("Ativo", "ProximaVerificacaoEm");
 
@@ -232,6 +292,17 @@ namespace Monitor.API.Migrations
                     b.Navigation("Servico");
                 });
 
+            modelBuilder.Entity("Monitor.API.Models.MetricaServidor", b =>
+                {
+                    b.HasOne("Monitor.API.Models.Servico", "Servico")
+                        .WithMany("MetricasServidor")
+                        .HasForeignKey("ServicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Servico");
+                });
+
             modelBuilder.Entity("Monitor.API.Models.Verificacao", b =>
                 {
                     b.HasOne("Monitor.API.Models.Servico", "Servico")
@@ -245,6 +316,8 @@ namespace Monitor.API.Migrations
 
             modelBuilder.Entity("Monitor.API.Models.Servico", b =>
                 {
+                    b.Navigation("MetricasServidor");
+
                     b.Navigation("Verificacoes");
                 });
 #pragma warning restore 612, 618

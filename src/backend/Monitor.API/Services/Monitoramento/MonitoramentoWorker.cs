@@ -108,8 +108,14 @@ public class MonitoramentoWorker(
             .Where(v => v.VerificadoEm < limite)
             .ExecuteDeleteAsync(ct);
 
-        if (removidos > 0)
-            logger.LogInformation("Retenção: {Quantidade} verificação(ões) antiga(s) removida(s).", removidos);
+        var metricasRemovidas = await db.MetricasServidor
+            .Where(m => m.ColetadoEm < limite)
+            .ExecuteDeleteAsync(ct);
+
+        if (removidos > 0 || metricasRemovidas > 0)
+            logger.LogInformation(
+                "Retenção: {Verificacoes} verificação(ões) e {Metricas} métrica(s) antiga(s) removida(s).",
+                removidos, metricasRemovidas);
     }
 }
 

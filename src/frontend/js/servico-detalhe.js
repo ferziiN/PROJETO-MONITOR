@@ -31,10 +31,28 @@ const el = {
   btnAtivo: document.getElementById("btn-ativo"),
   btnEditar: document.getElementById("btn-editar"),
   btnExcluir: document.getElementById("btn-excluir"),
+  telemetriaMeta: document.getElementById("telemetria-meta"),
+  badgeAgente: document.getElementById("badge-agente"),
+  metricaCpu: document.getElementById("metrica-cpu"),
+  barraCpu: document.getElementById("barra-cpu"),
+  detalheCpu: document.getElementById("detalhe-cpu"),
+  metricaRam: document.getElementById("metrica-ram"),
+  barraRam: document.getElementById("barra-ram"),
+  detalheRam: document.getElementById("detalhe-ram"),
+  metricaDisco: document.getElementById("metrica-disco"),
+  barraDisco: document.getElementById("barra-disco"),
+  detalheDisco: document.getElementById("detalhe-disco"),
+  boxAgenteAdmin: document.getElementById("box-agente-admin"),
+  agenteTokenValor: document.getElementById("agente-token-valor"),
+  agenteComandoPreview: document.getElementById("agente-comando-preview"),
+  btnCopiarLinux: document.getElementById("btn-copiar-linux"),
+  btnCopiarWindows: document.getElementById("btn-copiar-windows"),
+  btnRotacionarToken: document.getElementById("btn-rotacionar-token"),
 };
 
 let servicoAtual = null;
 let periodoAtual = "24h";
+let agenteTokenAtual = null;
 
 function renderizarServico(s) {
   servicoAtual = s;
@@ -146,18 +164,82 @@ function renderizarHistorico(verificacoes) {
     </tr>`).join("");
 }
 
+function classeMedidor(pct) {
+  if (pct >= 90) return "critico";
+  if (pct >= 75) return "atencao";
+  return "";
+}
+
+function renderizarTelemetria(t) {
+  if (!t || !t.ultimaLeitura) {
+    el.badgeAgente.className = "status desconhecido";
+    el.badgeAgente.textContent = "Sem agente";
+    el.telemetriaMeta.textContent = "Nenhuma leitura de CPU/RAM/Disco recebida ainda. Execute o Mini-Agente na VM.";
+    return;
+  }
+
+  const m = t.ultimaLeitura;
+  el.badgeAgente.className = `status ${t.agenteAtivo ? "online" : "atencao"}`;
+  el.badgeAgente.textContent = t.agenteAtivo ? "Agente ativo" : "Sem envio recente";
+
+  const infoHost = [m.hostname, m.sistemaOperacional].filter(Boolean).join(" · ");
+  el.telemetriaMeta.textContent =
+    `${infoHost ? `${infoHost} · ` : ""}Última leitura ${tempoRelativo(m.coletadoEm)} (${formatarDataHora(m.coletadoEm)})`;
+
+  el.metricaCpu.textContent = `${m.cpuPercentual}%`;
+  el.barraCpu.style.width = `${Math.min(100, m.cpuPercentual)}%`;
+  el.barraCpu.className = `preenchimento ${classeMedidor(m.cpuPercentual)}`;
+  el.detalheCpu.textContent = m.cpuPercentual >= 90 ? "Uso crítico de processador" : "Carga normal do processador";
+
+  el.metricaRam.textContent = `${m.ramPercentual}%`;
+  el.barraRam.style.width = `${Math.min(100, m.ramPercentual)}%`;
+  el.barraRam.className = `preenchimento ${classeMedidor(m.ramPercentual)}`;
+  el.detalheRam.textContent = m.ramUsadaMb != null && m.ramTotalMb != null
+    ? `${Math.round(m.ramUsadaMb)} MB / ${Math.round(m.ramTotalMb)} MB`
+    : "Memória em uso";
+
+  el.metricaDisco.textContent = `${m.discoPercentual}%`;
+  el.barraDisco.style.width = `${Math.min(100, m.discoPercentual)}%`;
+  el.barraDisco.className = `preenchimento ${classeMedidor(m.discoPercentual)}`;
+  el.detalheDisco.textContent = m.discoUsadoGb != null && m.discoTotalGb != null
+    ? `${m.discoUsadoGb} GB / ${m.discoTotalGb} GB`
+    : "Espaço ocupado";
+}
+
+function atualizarPainelAgente(token) {
+  agenteTokenAtual = token;
+  el.boxAgenteAdmin.classList.remove("oculto");
+  el.agenteTokenValor.textContent = token;
+  const origem = CONFIG.API_URL || window.location.origin;
+  el.agenteComandoPreview.textContent =
+    `MONITOR_API="${origem}" MONITOR_TOKEN="${token}" ./infra/scripts/agente-monitor.sh`;
+}
+
+async function carregarTokenAgenteSeAdmin() {
+  if (!podeExecutarAcao("editar-servico", sessao) || agenteTokenAtual) return;
+  try {
+    const resp = await api.agenteToken(id);
+    atualizarPainelAgente(resp.agenteToken);
+  } catch {
+    // Ignora silenciosamente caso o perfil não seja Admin
+  }
+}
+
 async function carregar() {
   try {
-    const [servico, metricas, verificacoes] = await Promise.all([
+    const [servico, metricas, verificacoes, telemetria] = await Promise.all([
       api.obterServico(id),
       api.metricas(id, periodoAtual),
       api.verificacoes(id, 40),
+      api.telemetria(id, 40),
     ]);
     esconderMensagem(el.mensagem);
     renderizarServico(servico);
     renderizarMetricas(metricas);
     renderizarGrafico(verificacoes);
+    renderizarTelemetria(telemetria);
     renderizarHistorico(verificacoes);
+    carregarTokenAgenteSeAdmin();
     requestAnimationFrame(ajustarFonteCards);
   } catch (erro) {
     mostrarMensagem(el.mensagem, erro.message);
@@ -214,6 +296,35 @@ el.btnExcluir.addEventListener("click", async () => {
   } catch (erro) {
     mostrarMensagem(el.mensagem, erro.message);
   }
+});
+
+el.btnCopiarLinux.addEventListener("click", async () => {
+  if (!agenteTokenAtual) return;
+  const origem = CONFIG.API_URL || window.location.origin;
+  const cmd = `MONITOR_API="${origem}" MONITOR_TOKEN="${agenteTokenAtual}" ./infra/scripts/agente-monitor.sh`;
+  await navigator.clipboard.writeText(cmd);
+  exibirToast("Comando Linux copiado para a área de transferência!");
+});
+
+el.btnCopiarWindows.addEventListener("click", async () => {
+  if (!agenteTokenAtual) return;
+  const origem = CONFIG.API_URL || window.location.origin;
+  const cmd = `.\\infra\\scripts\\agente-monitor.ps1 -ApiUrl "${origem}" -Token "${agenteTokenAtual}"`;
+  await navigator.clipboard.writeText(cmd);
+  exibirToast("Comando PowerShell copiado para a área de transferência!");
+});
+
+el.btnRotacionarToken.addEventListener("click", async () => {
+  const confirmado = await confirmarModal({
+    titulo: "Rotacionar token do agente",
+    mensagem: "O token atual deixará de funcionar imediatamente na VM. Deseja gerar um novo?",
+    textoConfirmar: "Gerar novo token",
+    perigo: true,
+  });
+  if (!confirmado) return;
+  const resp = await api.rotacionarAgenteToken(id);
+  atualizarPainelAgente(resp.agenteToken);
+  exibirToast("Novo token do agente gerado com sucesso!");
 });
 
 if (!podeExecutarAcao("editar-servico", sessao)) {

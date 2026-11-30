@@ -28,6 +28,7 @@ Documentação geral do projeto.
 - `ROADMAP-DEV.md` → Roadmap prático de sprints e tarefas da equipe
 - `MATRIZ-5W2H.md` → Análise 5W2H e respostas técnicas do Pitch
 - `ANALISE-MONITORAMENTO-COMPLETO.md` → Estudo de viabilidade para expansão com agente de métricas (CPU, RAM e disco)
+- `GUIA-TESTES-VM.md` → Passo a passo prático para subir e testar o sistema (Docker, Nginx, JWT e Mini-Agente) em uma VM
 - `Documentacao_Inicial_Monitor.pdf` → Documentação inicial
 - `ESTRUTURA-PASTAS.md` → Este arquivo
 
@@ -83,7 +84,7 @@ Configurações para execução e disponibilização da aplicação em ambiente 
 |---|---|
 | `docker/` | `Dockerfile` multi-stage da API, `docker-compose.yml` (produção/homologação) e `docker-compose.dev.yml` |
 | `nginx/` | `nginx.conf` — servidor de arquivos estáticos do front-end e proxy reverso para a API |
-| `scripts/` | `deploy.sh` — script automatizado de build, inicialização e verificação de saúde (`/health`) |
+| `scripts/` | `deploy.sh` (deploy Docker/Nginx), `agente-monitor.sh` (Mini-Agente Linux) e `agente-monitor.ps1` (Mini-Agente Windows) |
 
 ---
 
