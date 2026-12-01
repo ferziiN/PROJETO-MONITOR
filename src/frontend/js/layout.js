@@ -8,6 +8,7 @@ import { escapar, exibirToast } from "./utils.js?v=6";
 const ICONES_SF = {
   home: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6"/></svg>`,
   plus: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>`,
+  users: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
   bolt: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
   lock: `<svg class="icone-svg pequeno" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
   logout: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
@@ -43,6 +44,14 @@ export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
       rotulo: "Cadastrar Serviço",
       href: podeCadastrar ? "servico-form.html" : "#",
       liberado: podeCadastrar,
+      restritoAdmin: true,
+    },
+    {
+      id: "usuarios",
+      icone: ICONES_SF.users,
+      rotulo: "Usuários & Perfis",
+      href: admin ? "usuarios.html" : "#",
+      liberado: admin,
       restritoAdmin: true,
     },
     {

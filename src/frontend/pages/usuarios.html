@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuários & Perfis · Monitor</title>
+  <link rel="stylesheet" href="../css/base.css?v=6">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar-app"></aside>
+
+    <div class="area-principal">
+      <main class="conteudo">
+        <div class="cabecalho-pagina">
+          <div>
+            <a class="breadcrumb-topo" href="dashboard.html">← Voltar para Home · Dashboard</a>
+            <h1>Usuários & Perfis</h1>
+            <p class="subtitulo">Gerencie operadores e administradores da plataforma (exclusivo ADMIN).</p>
+          </div>
+        </div>
+
+        <div id="mensagem" class="alerta oculto" role="status" aria-live="polite"></div>
+
+        <section class="card">
+          <h2>Novo usuário</h2>
+          <form id="form-usuario" class="formulario" novalidate>
+            <div class="campo">
+              <label for="nome">Nome completo *</label>
+              <input id="nome" name="nome" required maxlength="100" placeholder="Ana Silva (Operadora NOC)">
+              <span class="erro-campo" data-erro="Nome"></span>
+            </div>
+
+            <div class="campo">
+              <label for="login">Login *</label>
+              <input id="login" name="login" required maxlength="60" placeholder="ana.silva">
+              <span class="erro-campo" data-erro="Login"></span>
+            </div>
+
+            <div class="campo">
+              <label for="senha">Senha inicial *</label>
+              <input id="senha" name="senha" type="password" required minlength="6" placeholder="Mínimo 6 caracteres">
+              <span class="erro-campo" data-erro="Senha"></span>
+            </div>
+
+            <div class="campo">
+              <label for="perfil">Perfil de acesso *</label>
+              <select id="perfil" name="perfil">
+                <option value="Usuario">USUÁRIO (Monitoramento)</option>
+                <option value="Admin">ADMIN (Acesso total)</option>
+              </select>
+              <span class="erro-campo" data-erro="Perfil"></span>
+            </div>
+
+            <div class="campo largo">
+              <div class="acoes">
+                <button type="submit" class="botao primario" id="btn-criar-usuario">+ Criar usuário</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Contas cadastradas</h2>
+          <div class="tabela-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Login</th>
+                  <th>Perfil</th>
+                  <th>Status</th>
+                  <th>Criado em</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-usuarios">
+                <tr><td colspan="6" class="vazio">Carregando…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="../js/usuarios.js?v=6"></script>
+</body>
+</html>

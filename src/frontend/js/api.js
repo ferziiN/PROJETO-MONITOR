@@ -108,4 +108,13 @@ export const api = {
   reconhecerAlerta: (id) => requisitar(`/api/alertas/${id}/reconhecer`, { metodo: "PATCH" }),
   reconhecerTodosAlertas: (servicoId) =>
     requisitar(`/api/alertas/reconhecer-todos${servicoId ? `?servicoId=${servicoId}` : ""}`, { metodo: "POST" }),
+
+  listarUsuarios: () => requisitar("/api/usuarios"),
+  criarUsuario: (dados) => requisitar("/api/usuarios", { metodo: "POST", corpo: dados }),
+  alterarAtivoUsuario: (id, ativo) =>
+    requisitar(`/api/usuarios/${id}/ativo`, { metodo: "PATCH", corpo: { ativo } }),
+  alterarPerfilUsuario: (id, perfil) =>
+    requisitar(`/api/usuarios/${id}/perfil`, { metodo: "PATCH", corpo: { perfil } }),
+  redefinirSenhaUsuario: (id, novaSenha) =>
+    requisitar(`/api/usuarios/${id}/senha`, { metodo: "PATCH", corpo: { novaSenha } }),
 };
