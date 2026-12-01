@@ -1,0 +1,24 @@
+# Artefatos gerados pelo build e restauração .NET
+**/bin/
+**/obj/
+
+# Bancos SQLite locais de desenvolvimento
+*.db
+*.db-shm
+*.db-wal
+
+# Resultados de testes e cobertura
+**/TestResults/
+*.coverage
+*.coveragexml
+*.trx
+
+# IDEs e SO
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.idea/
+.DS_Store
+Thumbs.db
