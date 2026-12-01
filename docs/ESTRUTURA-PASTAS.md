@@ -29,6 +29,7 @@ Documentação geral do projeto.
 - `MATRIZ-5W2H.md` → Análise 5W2H e respostas técnicas do Pitch
 - `ANALISE-MONITORAMENTO-COMPLETO.md` → Estudo de viabilidade para expansão com agente de métricas (CPU, RAM e disco)
 - `GUIA-TESTES-VM.md` → Passo a passo prático para subir e testar o sistema (Docker, Nginx, JWT e Mini-Agente) em uma VM
+- `GUIA-FUNCIONALIDADES-MONITOR.pdf` → Guia visual simplificado das funcionalidades e telas renderizadas do sistema
 - `Documentacao_Inicial_Monitor.pdf` → Documentação inicial
 - `ESTRUTURA-PASTAS.md` → Este arquivo
 

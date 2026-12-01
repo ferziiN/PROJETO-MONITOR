@@ -21,6 +21,8 @@ botoesDemo.forEach((btn) => {
   btn.addEventListener("click", () => {
     botoesDemo.forEach((b) => b.classList.remove("ativo"));
     btn.classList.add("ativo");
+
+
     inputLogin.value = btn.dataset.login;
     inputSenha.value = btn.dataset.senha;
     esconderMensagem(mensagem);
