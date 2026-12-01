@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Detalhes do serviço · Monitor</title>
-  <link rel="stylesheet" href="../css/base.css?v=6">
+  <link rel="stylesheet" href="../css/base.css?v=7">
 </head>
 <body>
   <div class="app-shell">
@@ -70,7 +70,10 @@
               <h2>Telemetria de Hardware (Mini-Agente)</h2>
               <p class="subtitulo" id="telemetria-meta">Aguardando leituras de CPU, RAM e Disco da VM…</p>
             </div>
-            <span class="status desconhecido" id="badge-agente">Sem agente</span>
+            <div class="acoes">
+              <button type="button" class="botao pequeno" id="btn-exportar-telemetria-csv">↓ Exportar CSV</button>
+              <span class="status desconhecido" id="badge-agente">Sem agente</span>
+            </div>
           </div>
 
           <div class="grade-telemetria">
@@ -121,7 +124,10 @@
         </section>
 
         <section class="card">
-          <h2>Histórico recente de verificações</h2>
+          <div class="cabecalho-card">
+            <h2>Histórico recente de verificações</h2>
+            <button type="button" class="botao pequeno" id="btn-exportar-verificacoes-csv">↓ Exportar CSV</button>
+          </div>
           <div class="tabela-wrapper">
             <table>
               <thead>
@@ -143,6 +149,6 @@
     </div>
   </div>
 
-  <script type="module" src="../js/servico-detalhe.js?v=6"></script>
+  <script type="module" src="../js/servico-detalhe.js?v=7"></script>
 </body>
 </html>

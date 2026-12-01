@@ -1,6 +1,6 @@
-import { api } from "./api.js?v=6";
-import { inicializarLayout } from "./layout.js?v=6";
-import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=6";
+import { api } from "./api.js?v=7";
+import { inicializarLayout } from "./layout.js?v=7";
+import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=7";
 
 inicializarLayout({ telaAtiva: "servico-form" });
 

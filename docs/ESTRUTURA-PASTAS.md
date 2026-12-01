@@ -52,14 +52,20 @@ Projeto principal da API REST, desenvolvido em C# com ASP.NET Core, Entity Frame
 
 | Pasta | Descrição |
 |---|---|
-| `Controllers/` | Endpoints da API REST (`ServicosController`, `DashboardController`, `AlertasController`, `AuthController`) |
-| `Models/` | Entidades de domínio (`Servico`, `Verificacao`, `Alerta`, `Usuario`, `Enums`) |
-| `DTOs/` | Data Transfer Objects — objetos de entrada/saída (`Servicos`, `Verificacoes`, `Alertas`, `Auth`, `Dashboard`) |
-| `Services/` | Regras de negócio (`ServicoService`, `DashboardService`) e motor em `Services/Monitoramento/` |
+| `Controllers/` | Endpoints da API REST (`ServicosController`, `DashboardController`, `AlertasController`, `AuthController`, `MetricasController`, `UsuariosController`) |
+| `Models/` | Entidades de domínio (`Servico`, `Verificacao`, `MetricaServidor`, `Alerta`, `Usuario`, `Enums`) |
+| `DTOs/` | Data Transfer Objects (`Servicos`, `Verificacoes`, `Alertas`, `Auth`, `Metricas`, `Usuarios`, `Dashboard`) |
+| `Services/` | Regras de negócio (`ServicoService`, `DashboardService`), motor em `Services/Monitoramento/` e JWT em `Services/Auth/` |
 | `Data/` | `MonitorDbContext` do Entity Framework Core |
-| `Data/Configurations/` | Mapeamentos Fluent API (`ServicoConfiguration`, `VerificacaoConfiguration`, `AlertaConfiguration`, `UsuarioConfiguration`) |
-| `Migrations/` | Migrations geradas pelo Entity Framework Core (`InitialCreate`, `AddAlertas`, `AddUsuarios`) |
-| `Infra/` | Extensões de configuração de DI/pipeline (`ConfiguracaoExtensions`) e `BancoDeDadosHealthCheck` |
+| `Data/Configurations/` | Mapeamentos Fluent API (`Servico`, `Verificacao`, `MetricaServidor`, `Alerta`, `Usuario`) |
+| `Migrations/` | Migrations geradas pelo Entity Framework Core (`InitialCreate`, `AddAlertas`, `AddUsuarios`, `AddTelemetriaHardware`) |
+| `Infra/` | Extensões de DI/pipeline (`ConfiguracaoExtensions`) e `BancoDeDadosHealthCheck` |
+
+### 🧪 src/backend/Monitor.Tests/ — Testes Automatizados (xUnit)
+
+Projeto de testes unitários e de integração em memória (`SQLite :memory:`), executado via `dotnet test` e automaticamente no CI (`.github/workflows/ci.yml`).
+
+- `VerificadorHttpTests.cs`, `MonitoramentoServiceTests.cs`, `ServicoServiceTests.cs`, `TokenServiceTests.cs`, `MetricasControllerTests.cs`, `UsuariosControllerTests.cs`
 
 ---
 

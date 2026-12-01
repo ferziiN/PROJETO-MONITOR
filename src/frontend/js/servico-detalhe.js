@@ -1,12 +1,12 @@
-import { api } from "./api.js?v=6";
-import { podeExecutarAcao } from "./auth.js?v=6";
-import { CONFIG } from "./config.js?v=6";
-import { inicializarLayout } from "./layout.js?v=6";
+import { api } from "./api.js?v=7";
+import { podeExecutarAcao } from "./auth.js?v=7";
+import { CONFIG } from "./config.js?v=7";
+import { inicializarLayout } from "./layout.js?v=7";
 import {
   ajustarFonteCards, badgeStatus, confirmarModal, escapar, esconderMensagem,
-  exibirToast, formatarDataHora, formatarIntervalo, formatarMs,
+  exibirToast, exportarCsv, formatarDataHora, formatarIntervalo, formatarMs,
   mostrarMensagem, obterParametroUrl, tempoRelativo,
-} from "./utils.js?v=6";
+} from "./utils.js?v=7";
 
 const sessao = inicializarLayout({ telaAtiva: "servico-detalhe", abaAtiva: "dashboard" });
 const id = obterParametroUrl("id");
@@ -48,6 +48,8 @@ const el = {
   btnCopiarLinux: document.getElementById("btn-copiar-linux"),
   btnCopiarWindows: document.getElementById("btn-copiar-windows"),
   btnRotacionarToken: document.getElementById("btn-rotacionar-token"),
+  btnExportarVerificacoes: document.getElementById("btn-exportar-verificacoes-csv"),
+  btnExportarTelemetria: document.getElementById("btn-exportar-telemetria-csv"),
 };
 
 let servicoAtual = null;
@@ -325,6 +327,68 @@ el.btnRotacionarToken.addEventListener("click", async () => {
   const resp = await api.rotacionarAgenteToken(id);
   atualizarPainelAgente(resp.agenteToken);
   exibirToast("Novo token do agente gerado com sucesso!");
+});
+
+el.btnExportarVerificacoes.addEventListener("click", async () => {
+  el.btnExportarVerificacoes.disabled = true;
+  try {
+    const lista = await api.verificacoes(id, 1000);
+    if (!lista || lista.length === 0) {
+      exibirToast("Não há verificações para exportar.", "erro");
+      return;
+    }
+    const slug = (servicoAtual?.nome ?? `servico-${id}`).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    exportarCsv(
+      `monitor-verificacoes-${slug}.csv`,
+      ["Data/Hora", "Status", "TempoRespostaMs", "CodigoHttp", "MensagemErro"],
+      lista.map((v) => [
+        formatarDataHora(v.verificadoEm),
+        v.status,
+        v.tempoRespostaMs ?? "",
+        v.codigoHttp ?? "",
+        v.mensagemErro ?? "",
+      ]),
+    );
+    exibirToast(`Relatório exportado (${lista.length} verificações).`);
+  } catch (erro) {
+    exibirToast(erro.message, "erro");
+  } finally {
+    el.btnExportarVerificacoes.disabled = false;
+  }
+});
+
+el.btnExportarTelemetria.addEventListener("click", async () => {
+  el.btnExportarTelemetria.disabled = true;
+  try {
+    const resp = await api.telemetria(id, 200);
+    const lista = resp?.historico ?? [];
+    if (lista.length === 0) {
+      exibirToast("Não há leituras de hardware para exportar.", "erro");
+      return;
+    }
+    const slug = (servicoAtual?.nome ?? `servico-${id}`).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    exportarCsv(
+      `monitor-hardware-${slug}.csv`,
+      ["ColetadoEm", "Hostname", "SistemaOperacional", "Cpu%", "Ram%", "RamUsadaMB", "RamTotalMB", "Disco%", "DiscoUsadoGB", "DiscoTotalGB"],
+      lista.map((m) => [
+        formatarDataHora(m.coletadoEm),
+        m.hostname ?? "",
+        m.sistemaOperacional ?? "",
+        m.cpuPercentual,
+        m.ramPercentual,
+        m.ramUsadaMb ?? "",
+        m.ramTotalMb ?? "",
+        m.discoPercentual,
+        m.discoUsadoGb ?? "",
+        m.discoTotalGb ?? "",
+      ]),
+    );
+    exibirToast(`Relatório de hardware exportado (${lista.length} leituras).`);
+  } catch (erro) {
+    exibirToast(erro.message, "erro");
+  } finally {
+    el.btnExportarTelemetria.disabled = false;
+  }
 });
 
 if (!podeExecutarAcao("editar-servico", sessao)) {

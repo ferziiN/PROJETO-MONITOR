@@ -155,3 +155,29 @@ export function ajustarFonteCards() {
 }
 
 window.addEventListener("resize", () => requestAnimationFrame(ajustarFonteCards));
+
+/**
+ * Gera e baixa um arquivo CSV UTF-8 com BOM (compatível com Excel em PT-BR).
+ */
+export function exportarCsv(nomeArquivo, cabecalhos, linhas) {
+  const escaparCelula = (v) => {
+    const texto = String(v ?? "").replaceAll('"', '""');
+    return /[;"\n\r]/.test(texto) ? `"${texto}"` : texto;
+  };
+
+  const conteudo = [
+    cabecalhos.map(escaparCelula).join(";"),
+    ...linhas.map((linha) => linha.map(escaparCelula).join(";")),
+  ].join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + conteudo], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = nomeArquivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+

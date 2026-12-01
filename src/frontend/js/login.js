@@ -1,5 +1,5 @@
-import { obterSessao, realizarLogin } from "./auth.js?v=6";
-import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=6";
+import { obterSessao, realizarLogin } from "./auth.js?v=7";
+import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=7";
 
 // Se já estiver autenticado com token válido, vai direto para a Home/Dashboard
 if (obterSessao()) {

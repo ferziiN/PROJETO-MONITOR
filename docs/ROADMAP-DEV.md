@@ -260,11 +260,12 @@ Estas funcionalidades **não são prioridade agora**, mas devem ser consideradas
 
 | Funcionalidade | Prioridade | Complexidade | Status |
 |---|---|---|---|
-| Autenticação, Login e Perfis (`ADMIN` / `USUÁRIO`) | 🔴 Alta | Média | ✅ Implementado (permissões finas do `USUÁRIO` configuráveis) |
+| Autenticação JWT, PBKDF2 e Perfis (`ADMIN` / `USUÁRIO`) | 🔴 Alta | Média | ✅ Implementado (`TokenService`, `PasswordHasher`, `[Authorize(Roles = "Admin")]`) |
+| Gestão de Usuários & Perfis (`ADMIN`) | 🔴 Alta | Baixa | ✅ Implementado (`UsuariosController` + tela `usuarios.html`) |
 | Agente de monitoramento (CPU, RAM, disco) | 🟡 Média | Alta | ✅ Implementado (`POST /api/metricas`, `agente-monitor.sh`/`.ps1` e medidores no Dashboard) |
+| Testes Automatizados (xUnit) & CI (GitHub Actions) | 🔴 Alta | Média | ✅ Implementado (`Monitor.Tests` com 27 testes + `.github/workflows/ci.yml`) |
+| Exportação de Relatórios (CSV) | 🟡 Média | Baixa | ✅ Implementado (verificações e telemetria de hardware na tela de detalhes) |
 | Monitoramento de containers Docker | 🟡 Média | Média | ⏳ Futuro |
-| CI/CD (deploy automatizado) | 🟡 Média | Média | ⏳ Futuro |
-| Refinamento de permissões do perfil `USUÁRIO` | 🟡 Média | Baixa | 🔄 A definir pela equipe |
 | Centralização de logs | 🟢 Baixa | Alta | ⏳ Futuro |
 | Monitoramento de múltiplos ambientes | 🟢 Baixa | Alta | ⏳ Futuro |
 
