@@ -1,0 +1,29 @@
+name: CI — Build & Testes (.NET 10)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restaurar dependências
+        run: dotnet restore ProjetoMonitor.sln
+
+      - name: Compilar solução (Release)
+        run: dotnet build ProjetoMonitor.sln --configuration Release --no-restore
+
+      - name: Executar testes automatizados (xUnit)
+        run: dotnet test ProjetoMonitor.sln --configuration Release --no-build --logger "console;verbosity=normal"
