@@ -18,6 +18,7 @@ builder.Services
 
 builder.Services.AddScoped<IServicoService, ServicoService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
 
 var app = builder.Build();
 

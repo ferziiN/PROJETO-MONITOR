@@ -19,7 +19,8 @@ namespace Monitor.API.Controllers;
 [Produces("application/json")]
 public class ServicosController(
     IServicoService servicoService,
-    IMonitoramentoService monitoramentoService) : ControllerBase
+    IMonitoramentoService monitoramentoService,
+    IAuditoriaService auditoria) : ControllerBase
 {
     /// <summary>Lista os serviços cadastrados (filtros opcionais: ativo, status).</summary>
     [HttpGet]
@@ -43,9 +44,23 @@ public class ServicosController(
     [Authorize(Roles = nameof(PerfilUsuario.Admin))]
     [ProducesResponseType<ServicoResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Criar([FromBody] CriarServicoRequest request, CancellationToken ct)
     {
+        if (!string.IsNullOrWhiteSpace(request.AgenteToken)
+            && await servicoService.TokenEmUsoAsync(request.AgenteToken, ct))
+        {
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Token do agente já utilizado",
+                detail: "Já existe um serviço cadastrado utilizando este Token do Agente.");
+        }
+
         var criado = await servicoService.CriarAsync(request, ct);
+        await auditoria.RegistrarAsync(
+            User, HttpContext, "Servicos", "SERVICO_CRIADO",
+            "Servico", criado.Id.ToString(), criado.Nome,
+            $"Serviço cadastrado: {criado.Nome} ({criado.Url}), intervalo {criado.IntervaloSegundos}s.", ct);
         return CreatedAtRoute(nameof(ObterPorId), new { id = criado.Id }, criado);
     }
 
@@ -58,7 +73,13 @@ public class ServicosController(
     public async Task<IActionResult> Atualizar(int id, [FromBody] AtualizarServicoRequest request, CancellationToken ct)
     {
         var atualizado = await servicoService.AtualizarAsync(id, request, ct);
-        return atualizado is null ? ServicoNaoEncontrado(id) : Ok(atualizado);
+        if (atualizado is null) return ServicoNaoEncontrado(id);
+
+        await auditoria.RegistrarAsync(
+            User, HttpContext, "Servicos", "SERVICO_ATUALIZADO",
+            "Servico", atualizado.Id.ToString(), atualizado.Nome,
+            $"Serviço atualizado: {atualizado.Nome} ({atualizado.Url}), intervalo {atualizado.IntervaloSegundos}s, ativo={(atualizado.Ativo ? "Sim" : "Não")}.", ct);
+        return Ok(atualizado);
     }
 
     /// <summary>Ativa ou desativa o monitoramento do serviço.</summary>
@@ -69,7 +90,13 @@ public class ServicosController(
     public async Task<IActionResult> AlterarMonitoramento(int id, [FromBody] AlterarMonitoramentoRequest request, CancellationToken ct)
     {
         var atualizado = await servicoService.AlterarMonitoramentoAsync(id, request.Ativo, ct);
-        return atualizado is null ? ServicoNaoEncontrado(id) : Ok(atualizado);
+        if (atualizado is null) return ServicoNaoEncontrado(id);
+
+        await auditoria.RegistrarAsync(
+            User, HttpContext, "Servicos", "SERVICO_MONITORAMENTO_ALTERADO",
+            "Servico", atualizado.Id.ToString(), atualizado.Nome,
+            request.Ativo ? $"Monitoramento retomado para {atualizado.Nome}." : $"Monitoramento pausado para {atualizado.Nome}.", ct);
+        return Ok(atualizado);
     }
 
     /// <summary>Remove o serviço e todo o seu histórico de verificações.</summary>
@@ -78,7 +105,20 @@ public class ServicosController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Remover(int id, CancellationToken ct)
-        => await servicoService.RemoverAsync(id, ct) ? NoContent() : ServicoNaoEncontrado(id);
+    {
+        var existente = await servicoService.ObterPorIdAsync(id, ct);
+        if (existente is null) return ServicoNaoEncontrado(id);
+
+        var removido = await servicoService.RemoverAsync(id, ct);
+        if (!removido) return ServicoNaoEncontrado(id);
+
+        await auditoria.RegistrarAsync(
+            User, HttpContext, "Servicos", "SERVICO_EXCLUIDO",
+            "Servico", id.ToString(), existente.Nome,
+            $"Serviço excluído permanentemente: {existente.Nome} ({existente.Url}).", ct);
+
+        return NoContent();
+    }
 
     /// <summary>Status atual do serviço (com base na última verificação).</summary>
     [HttpGet("{id:int}/status")]

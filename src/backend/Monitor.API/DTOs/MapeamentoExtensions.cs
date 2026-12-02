@@ -53,6 +53,8 @@ public static class MapeamentoExtensions
     {
         var servico = new Servico();
         r.AplicarEm(servico);
+        if (!string.IsNullOrWhiteSpace(r.AgenteToken))
+            servico.AgenteToken = r.AgenteToken.Trim();
         return servico;
     }
 

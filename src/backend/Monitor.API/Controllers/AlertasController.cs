@@ -5,17 +5,21 @@ using Monitor.API.Data;
 using Monitor.API.DTOs;
 using Monitor.API.DTOs.Alertas;
 using Monitor.API.Models;
+using Monitor.API.Services;
 
 namespace Monitor.API.Controllers;
 
 /// <summary>
-/// Consulta e reconhecimento de alertas gerados pelo monitoramento (Sprint 5).
+/// Consulta, reconhecimento e limpeza/exclusão de alertas gerados pelo monitoramento.
+/// Todas as ações de modificação/exclusão são registradas na auditoria.
 /// </summary>
 [ApiController]
 [Authorize]
 [Route("api/alertas")]
 [Produces("application/json")]
-public class AlertasController(MonitorDbContext db) : ControllerBase
+public class AlertasController(
+    MonitorDbContext db,
+    IAuditoriaService auditoria) : ControllerBase
 {
     /// <summary>Lista os alertas mais recentes (filtros opcionais por serviço e reconhecimento).</summary>
     [HttpGet]
@@ -61,6 +65,12 @@ public class AlertasController(MonitorDbContext db) : ControllerBase
 
         alerta.Reconhecido = true;
         await db.SaveChangesAsync(ct);
+
+        await auditoria.RegistrarAsync(
+            User, HttpContext, "Alertas", "ALERTA_RECONHECIDO",
+            "Alerta", alerta.Id.ToString(), alerta.Servico?.Nome,
+            $"Alerta reconhecido ({alerta.Tipo}): {alerta.Mensagem}", ct);
+
         return Ok(alerta.ParaResponse());
     }
 
@@ -74,7 +84,75 @@ public class AlertasController(MonitorDbContext db) : ControllerBase
         if (servicoId.HasValue)
             query = query.Where(a => a.ServicoId == servicoId.Value);
 
-        await query.ExecuteUpdateAsync(s => s.SetProperty(a => a.Reconhecido, true), ct);
+        var afetados = await query.ExecuteUpdateAsync(s => s.SetProperty(a => a.Reconhecido, true), ct);
+
+        if (afetados > 0)
+        {
+            await auditoria.RegistrarAsync(
+                User, HttpContext, "Alertas", "ALERTAS_RECONHECIDOS",
+                "Alerta", servicoId?.ToString(), servicoId.HasValue ? $"Serviço #{servicoId}" : "Central de Alertas",
+                $"{afetados} alerta(s) pendente(s) marcado(s) como reconhecido(s).", ct);
+        }
+
         return NoContent();
+    }
+
+    /// <summary>Remove um alerta específico da central de alertas e registra na auditoria (Admin).</summary>
+    [HttpDelete("{id:long}")]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Excluir(long id, CancellationToken ct)
+    {
+        var alerta = await db.Alertas.Include(a => a.Servico).FirstOrDefaultAsync(a => a.Id == id, ct);
+        if (alerta is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Alerta não encontrado",
+                detail: $"Não existe alerta com o ID {id}.");
+        }
+
+        var nomeServico = alerta.Servico?.Nome ?? $"Serviço #{alerta.ServicoId}";
+        var detalhes = $"Alerta excluído ({alerta.Tipo}, criado em {alerta.CriadoEm:dd/MM/yyyy HH:mm} UTC): {alerta.Mensagem}";
+
+        db.Alertas.Remove(alerta);
+        await db.SaveChangesAsync(ct);
+
+        await auditoria.RegistrarAsync(
+            User, HttpContext, "Alertas", "ALERTA_EXCLUIDO",
+            "Alerta", id.ToString(), nomeServico, detalhes, ct);
+
+        return NoContent();
+    }
+
+    /// <summary>Limpa todos os alertas da central (ou de um serviço específico) e registra na auditoria (Admin).</summary>
+    [HttpDelete]
+    [Authorize(Roles = nameof(PerfilUsuario.Admin))]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> LimparTodos([FromQuery] int? servicoId = null, CancellationToken ct = default)
+    {
+        var query = db.Alertas.Include(a => a.Servico).AsQueryable();
+        if (servicoId.HasValue)
+            query = query.Where(a => a.ServicoId == servicoId.Value);
+
+        var alertas = await query.OrderByDescending(a => a.CriadoEm).ToListAsync(ct);
+        if (alertas.Count == 0)
+            return Ok(new { removidos = 0 });
+
+        var resumoMensagens = string.Join(" | ", alertas.Take(5).Select(a => a.Mensagem));
+        var complemento = alertas.Count > 5 ? $" (+{alertas.Count - 5} outro(s))" : "";
+        var detalhes = $"{alertas.Count} alerta(s) excluído(s) da central: {resumoMensagens}{complemento}";
+
+        db.Alertas.RemoveRange(alertas);
+        await db.SaveChangesAsync(ct);
+
+        await auditoria.RegistrarAsync(
+            User, HttpContext, "Alertas", "ALERTAS_LIMPOS",
+            "Alerta", servicoId?.ToString(),
+            servicoId.HasValue ? alertas[0].Servico?.Nome ?? $"Serviço #{servicoId}" : "Central de Alertas",
+            detalhes, ct);
+
+        return Ok(new { removidos = alertas.Count });
     }
 }

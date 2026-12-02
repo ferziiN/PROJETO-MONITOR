@@ -8,6 +8,7 @@ using Monitor.API.Data;
 using Monitor.API.DTOs.Auth;
 using Monitor.API.Infra;
 using Monitor.API.Models;
+using Monitor.API.Services;
 using Monitor.API.Services.Auth;
 
 namespace Monitor.API.Controllers;
@@ -21,7 +22,8 @@ namespace Monitor.API.Controllers;
 public class AuthController(
     MonitorDbContext db,
     IPasswordHasher<Usuario> passwordHasher,
-    ITokenService tokenService) : ControllerBase
+    ITokenService tokenService,
+    IAuditoriaService? auditoria = null) : ControllerBase
 {
     /// <summary>Autentica um usuário com PBKDF2 e retorna um JWT assinado.</summary>
     [HttpPost("login")]
@@ -53,6 +55,14 @@ public class AuthController(
 
         var (token, expiraEm) = tokenService.GerarToken(usuario);
         var telasAutorizadas = ObterTelasAutorizadas(usuario.Perfil);
+
+        if (auditoria is not null)
+        {
+            await auditoria.RegistrarParaUsuarioAsync(
+                usuario, HttpContext, "Autenticacao", "LOGIN_REALIZADO",
+                "Usuario", usuario.Id.ToString(), $"{usuario.Nome} (@{usuario.Login})",
+                $"Login autenticado com perfil {usuario.Perfil}.", ct);
+        }
 
         return Ok(new LoginResponse(
             usuario.Id,

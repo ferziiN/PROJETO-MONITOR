@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Monitor.API.Data;
 using Monitor.API.DTOs.Usuarios;
 using Monitor.API.Models;
+using Monitor.API.Services;
 
 namespace Monitor.API.Controllers;
 
@@ -18,7 +19,8 @@ namespace Monitor.API.Controllers;
 [Produces("application/json")]
 public class UsuariosController(
     MonitorDbContext db,
-    IPasswordHasher<Usuario> passwordHasher) : ControllerBase
+    IPasswordHasher<Usuario> passwordHasher,
+    IAuditoriaService? auditoria = null) : ControllerBase
 {
     /// <summary>Lista todas as contas cadastradas.</summary>
     [HttpGet]
@@ -61,6 +63,14 @@ public class UsuariosController(
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync(ct);
 
+        if (auditoria is not null)
+        {
+            await auditoria.RegistrarAsync(
+                User, HttpContext, "Usuarios", "USUARIO_CRIADO",
+                "Usuario", usuario.Id.ToString(), $"{usuario.Nome} (@{usuario.Login})",
+                $"Conta criada com perfil {usuario.Perfil}.", ct);
+        }
+
         var resp = ParaResponse(usuario);
         return Created($"/api/usuarios/{usuario.Id}", resp);
     }
@@ -85,6 +95,15 @@ public class UsuariosController(
 
         usuario.Ativo = request.Ativo;
         await db.SaveChangesAsync(ct);
+
+        if (auditoria is not null)
+        {
+            await auditoria.RegistrarAsync(
+                User, HttpContext, "Usuarios", "USUARIO_ATIVO_ALTERADO",
+                "Usuario", usuario.Id.ToString(), $"{usuario.Nome} (@{usuario.Login})",
+                request.Ativo ? "Conta ativada." : "Conta desativada.", ct);
+        }
+
         return Ok(ParaResponse(usuario));
     }
 
@@ -106,8 +125,18 @@ public class UsuariosController(
         var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Id == id, ct);
         if (usuario is null) return UsuarioNaoEncontrado(id);
 
+        var perfilAnterior = usuario.Perfil;
         usuario.Perfil = request.Perfil;
         await db.SaveChangesAsync(ct);
+
+        if (auditoria is not null)
+        {
+            await auditoria.RegistrarAsync(
+                User, HttpContext, "Usuarios", "USUARIO_PERFIL_ALTERADO",
+                "Usuario", usuario.Id.ToString(), $"{usuario.Nome} (@{usuario.Login})",
+                $"Perfil alterado de {perfilAnterior} para {usuario.Perfil}.", ct);
+        }
+
         return Ok(ParaResponse(usuario));
     }
 
@@ -122,6 +151,15 @@ public class UsuariosController(
 
         usuario.SenhaHash = passwordHasher.HashPassword(usuario, request.NovaSenha);
         await db.SaveChangesAsync(ct);
+
+        if (auditoria is not null)
+        {
+            await auditoria.RegistrarAsync(
+                User, HttpContext, "Usuarios", "USUARIO_SENHA_REDEFINIDA",
+                "Usuario", usuario.Id.ToString(), $"{usuario.Nome} (@{usuario.Login})",
+                "Senha redefinida por administrador.", ct);
+        }
+
         return NoContent();
     }
 

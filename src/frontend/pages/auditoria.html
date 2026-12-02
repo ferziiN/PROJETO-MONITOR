@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auditoria · Monitor</title>
+  <link rel="icon" type="image/png" href="../assets/favicon.png?v=10">
+  <link rel="stylesheet" href="../css/base.css?v=10">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar-app"></aside>
+
+    <div class="area-principal">
+      <main class="conteudo">
+        <div class="cabecalho-pagina">
+          <div>
+            <a class="breadcrumb-topo" href="dashboard.html">Voltar ao Dashboard</a>
+            <h1>Auditoria</h1>
+          </div>
+          <div class="acoes">
+            <button type="button" class="botao" id="btn-atualizar-auditoria">ATUALIZAR</button>
+            <button type="button" class="botao primario" id="btn-exportar-auditoria">EXPORTAR CSV</button>
+          </div>
+        </div>
+
+        <div id="mensagem" class="alerta oculto" role="status" aria-live="polite"></div>
+
+        <section class="grade-resumo" aria-label="Resumo de auditoria">
+          <div class="card resumo total">
+            <div class="rotulo">Total de registros</div>
+            <div class="valor" id="aud-total">-</div>
+          </div>
+          <div class="card resumo offline">
+            <div class="rotulo">Alertas excluídos</div>
+            <div class="valor" id="aud-alertas">-</div>
+          </div>
+          <div class="card resumo online">
+            <div class="rotulo">Serviços cadastrados</div>
+            <div class="valor" id="aud-servicos">-</div>
+          </div>
+          <div class="card resumo atencao">
+            <div class="rotulo">Eventos hoje</div>
+            <div class="valor" id="aud-hoje">-</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="cabecalho-card">
+            <h2>Registros de Atividade</h2>
+            <div class="barra-filtros">
+              <input type="search" id="filtro-auditoria-busca" placeholder="Buscar por usuário, ação ou detalhes" aria-label="Buscar nos registros de auditoria">
+              <select id="filtro-auditoria-categoria" aria-label="Filtrar por categoria">
+                <option value="">Todas as categorias</option>
+                <option value="Alertas">Alertas</option>
+                <option value="Servicos">Serviços</option>
+                <option value="Usuarios">Usuários</option>
+                <option value="Agente">Agente</option>
+                <option value="Autenticacao">Autenticação</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="tabela-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data/hora</th>
+                  <th>Usuário</th>
+                  <th>Categoria</th>
+                  <th>Ação</th>
+                  <th>Alvo</th>
+                  <th>Detalhes</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-auditoria">
+                <tr><td colspan="6" class="vazio">Carregando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="../js/auditoria.js?v=10"></script>
+</body>
+</html>

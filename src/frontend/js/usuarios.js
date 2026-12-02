@@ -1,9 +1,9 @@
-import { api } from "./api.js?v=9";
-import { inicializarLayout } from "./layout.js?v=9";
+import { api } from "./api.js?v=10";
+import { inicializarLayout } from "./layout.js?v=10";
 import {
   confirmarModal, escapar, esconderMensagem, exibirToast,
   formatarDataHora, mostrarMensagem,
-} from "./utils.js?v=9";
+} from "./utils.js?v=10";
 
 const sessao = inicializarLayout({ telaAtiva: "usuarios" });
 
@@ -35,8 +35,8 @@ function abrirModalNovaSenha(usuario) {
           <input id="input-nova-senha" type="password" minlength="6" placeholder="••••••••">
         </div>
         <div class="acoes" style="justify-content:flex-end">
-          <button type="button" class="botao" data-acao="cancelar">Cancelar</button>
-          <button type="button" class="botao primario" data-acao="salvar">Salvar senha</button>
+          <button type="button" class="botao" data-acao="cancelar">CANCELAR</button>
+          <button type="button" class="botao primario" data-acao="salvar">SALVAR SENHA</button>
         </div>
       </div>
     `;
@@ -83,9 +83,9 @@ function renderizarTabela(usuarios) {
         <td class="suave">${formatarDataHora(u.criadoEm)}</td>
         <td>
           <div class="acoes">
-            ${proprio ? "" : `<button class="botao pequeno" data-perfil="${u.id}" data-novo="${isAdmin ? "Usuario" : "Admin"}">${isAdmin ? "Tornar Usuário" : "Tornar Admin"}</button>`}
-            ${proprio ? "" : `<button class="botao pequeno ${u.ativo ? "perigo" : ""}" data-ativo="${u.id}" data-novo="${!u.ativo}">${u.ativo ? "Desativar" : "Ativar"}</button>`}
-            <button class="botao pequeno" data-senha="${u.id}">Redefinir senha</button>
+            ${proprio ? "" : `<button type="button" class="botao pequeno" data-perfil="${u.id}" data-novo="${isAdmin ? "Usuario" : "Admin"}">${isAdmin ? "TORNAR USUÁRIO" : "TORNAR ADMIN"}</button>`}
+            ${proprio ? "" : `<button type="button" class="botao pequeno ${u.ativo ? "perigo" : ""}" data-ativo="${u.id}" data-novo="${!u.ativo}">${u.ativo ? "DESATIVAR" : "ATIVAR"}</button>`}
+            <button type="button" class="botao pequeno" data-senha="${u.id}">REDEFINIR SENHA</button>
           </div>
         </td>
       </tr>`;
@@ -98,7 +98,7 @@ function renderizarTabela(usuarios) {
       const ok = await confirmarModal({
         titulo: novoAtivo ? "Ativar conta" : "Desativar conta",
         mensagem: novoAtivo ? "Permitir que este usuário volte a fazer login?" : "Bloquear o acesso deste usuário à plataforma?",
-        textoConfirmar: novoAtivo ? "Ativar" : "Desativar",
+        textoConfirmar: novoAtivo ? "ATIVAR" : "DESATIVAR",
         perigo: !novoAtivo,
       });
       if (!ok) return;

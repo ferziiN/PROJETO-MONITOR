@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Monitor.API.Data;
 using Monitor.API.DTOs.Metricas;
 using Monitor.API.Models;
+using Monitor.API.Services;
 using Monitor.API.Services.Monitoramento;
 
 namespace Monitor.API.Controllers;
@@ -18,7 +19,8 @@ namespace Monitor.API.Controllers;
 public class MetricasController(
     MonitorDbContext db,
     IOptions<MonitoramentoOptions> opcoesMonitoramento,
-    ILogger<MetricasController> logger) : ControllerBase
+    ILogger<MetricasController> logger,
+    IAuditoriaService? auditoria = null) : ControllerBase
 {
     public const string CabecalhoAgenteToken = "X-Agent-Token";
 
@@ -286,6 +288,14 @@ public class MetricasController(
 
         servico.AgenteToken = Servico.GerarAgenteToken();
         await db.SaveChangesAsync(ct);
+
+        if (auditoria is not null)
+        {
+            await auditoria.RegistrarAsync(
+                User, HttpContext, "Agente", "AGENTE_TOKEN_ROTACIONADO",
+                "Servico", servico.Id.ToString(), servico.Nome,
+                $"Token X-Agent-Token rotacionado para o serviço {servico.Nome}.", ct);
+        }
 
         return Ok(new AgenteTokenResponse(servico.Id, servico.AgenteToken));
     }

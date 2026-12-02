@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js?v=9";
+import { CONFIG } from "./config.js?v=10";
 
 const CHAVE_SESSAO = "monitor.sessao";
 
@@ -108,6 +108,11 @@ export const api = {
   reconhecerAlerta: (id) => requisitar(`/api/alertas/${id}/reconhecer`, { metodo: "PATCH" }),
   reconhecerTodosAlertas: (servicoId) =>
     requisitar(`/api/alertas/reconhecer-todos${servicoId ? `?servicoId=${servicoId}` : ""}`, { metodo: "POST" }),
+  excluirAlerta: (id) => requisitar(`/api/alertas/${id}`, { metodo: "DELETE" }),
+  limparAlertas: (servicoId) =>
+    requisitar(`/api/alertas${servicoId ? `?servicoId=${servicoId}` : ""}`, { metodo: "DELETE" }),
+
+  listarAuditoria: (params = "") => requisitar(`/api/auditoria${params}`),
 
   listarUsuarios: () => requisitar("/api/usuarios"),
   criarUsuario: (dados) => requisitar("/api/usuarios", { metodo: "POST", corpo: dados }),

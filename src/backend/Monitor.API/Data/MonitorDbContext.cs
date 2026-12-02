@@ -14,6 +14,7 @@ public class MonitorDbContext(DbContextOptions<MonitorDbContext> options) : DbCo
     public DbSet<MetricaServidor> MetricasServidor => Set<MetricaServidor>();
     public DbSet<Alerta> Alertas => Set<Alerta>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

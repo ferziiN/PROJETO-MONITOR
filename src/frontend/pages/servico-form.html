@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Serviço · Monitor</title>
-  <link rel="stylesheet" href="../css/base.css?v=9">
+  <link rel="icon" type="image/png" href="../assets/favicon.png?v=10">
+  <link rel="stylesheet" href="../css/base.css?v=10">
 </head>
 <body>
   <div class="app-shell">
@@ -14,9 +15,8 @@
       <main class="conteudo">
         <div class="cabecalho-pagina">
           <div>
-            <a class="breadcrumb-topo" href="dashboard.html" id="btn-voltar">← Voltar para Home · Dashboard</a>
+            <a class="breadcrumb-topo" href="dashboard.html" id="btn-voltar">Voltar ao Dashboard</a>
             <h1 id="titulo">Novo serviço</h1>
-            <p class="subtitulo">Informe o endereço e a frequência das verificações HTTP/HTTPS.</p>
           </div>
         </div>
 
@@ -69,15 +69,22 @@
             <label for="ativo">Monitoramento ativo</label>
           </div>
 
+          <div class="campo largo" id="campo-agente-token">
+            <label for="agenteToken">Token do Agente (opcional)</label>
+            <input id="agenteToken" name="agenteToken" maxlength="64" placeholder="Deixe em branco para gerar automaticamente">
+            <span class="ajuda">Preencha apenas se o executável já estiver pré-configurado com um token fixo.</span>
+            <span class="erro-campo" data-erro="AgenteToken"></span>
+          </div>
+
           <div class="previa-url">
             <span class="suave">URL verificada:</span>
-            <span class="mono" id="previa-url">https://…</span>
+            <span class="mono" id="previa-url">https://...</span>
           </div>
 
           <div class="campo largo">
             <div class="acoes">
-              <button type="submit" class="botao primario" id="btn-salvar">Salvar serviço</button>
-              <a class="botao" href="dashboard.html" id="btn-cancelar">Cancelar</a>
+              <button type="submit" class="botao primario" id="btn-salvar">SALVAR SERVIÇO</button>
+              <a class="botao" href="dashboard.html" id="btn-cancelar">CANCELAR</a>
             </div>
           </div>
         </form>
@@ -85,6 +92,6 @@
     </div>
   </div>
 
-  <script type="module" src="../js/servico-form.js?v=9"></script>
+  <script type="module" src="../js/servico-form.js?v=10"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
-import { api } from "./api.js?v=9";
-import { inicializarLayout } from "./layout.js?v=9";
-import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=9";
+import { api } from "./api.js?v=10";
+import { inicializarLayout } from "./layout.js?v=10";
+import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=10";
 
 inicializarLayout({ telaAtiva: "servico-form" });
 
@@ -15,7 +15,7 @@ const previaUrl = document.getElementById("previa-url");
 
 function lerFormulario() {
   const f = form.elements;
-  return {
+  const dados = {
     nome: f.nome.value.trim(),
     tipo: f.tipo.value,
     endereco: f.endereco.value.trim(),
@@ -24,6 +24,10 @@ function lerFormulario() {
     intervaloSegundos: Number(f.intervaloSegundos.value),
     ativo: f.ativo.checked,
   };
+  if (!editando && f.agenteToken?.value.trim()) {
+    dados.agenteToken = f.agenteToken.value.trim();
+  }
+  return dados;
 }
 
 function preencherFormulario(s) {
@@ -57,6 +61,8 @@ function validar(d) {
   if (!d.endpoint.startsWith("/")) erros.Endpoint = "O endpoint deve começar com '/'.";
   if (!(d.intervaloSegundos >= 10 && d.intervaloSegundos <= 86400))
     erros.IntervaloSegundos = "Intervalo entre 10 e 86400 segundos.";
+  if (d.agenteToken && (d.agenteToken.length < 8 || !/^[A-Za-z0-9_-]+$/.test(d.agenteToken)))
+    erros.AgenteToken = "Use de 8 a 64 caracteres (apenas letras, números, hífen ou sublinhado).";
   return erros;
 }
 
@@ -99,6 +105,7 @@ async function iniciar() {
 
   if (!editando) return;
 
+  document.getElementById("campo-agente-token")?.classList.add("oculto");
   document.getElementById("titulo").textContent = "Editar serviço";
   document.title = "Editar serviço · Monitor";
   document.getElementById("btn-voltar").href = `servico.html?id=${id}`;

@@ -1,7 +1,6 @@
-import { obterSessao, realizarLogin } from "./auth.js?v=9";
-import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=9";
+import { obterSessao, realizarLogin } from "./auth.js?v=10";
+import { esconderMensagem, mostrarMensagem, obterParametroUrl } from "./utils.js?v=10";
 
-// Se já estiver autenticado com token válido, vai direto para a Home/Dashboard
 if (obterSessao()) {
   window.location.replace("dashboard.html");
 }
@@ -11,23 +10,10 @@ const inputLogin = document.getElementById("login");
 const inputSenha = document.getElementById("senha");
 const btnEntrar = document.getElementById("btn-entrar");
 const mensagem = document.getElementById("mensagem");
-const botoesDemo = document.querySelectorAll(".card-perfil-demo");
 
 if (obterParametroUrl("sessaoExpirada") === "1") {
   mostrarMensagem(mensagem, "Sua sessão expirou ou o token é inválido. Faça login novamente.");
 }
-
-botoesDemo.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    botoesDemo.forEach((b) => b.classList.remove("ativo"));
-    btn.classList.add("ativo");
-
-
-    inputLogin.value = btn.dataset.login;
-    inputSenha.value = btn.dataset.senha;
-    esconderMensagem(mensagem);
-  });
-});
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -42,7 +28,7 @@ form.addEventListener("submit", async (e) => {
   }
 
   btnEntrar.disabled = true;
-  btnEntrar.textContent = "Autenticando…";
+  btnEntrar.textContent = "AUTENTICANDO...";
 
   try {
     await realizarLogin(login, senha);
@@ -51,6 +37,6 @@ form.addEventListener("submit", async (e) => {
     mostrarMensagem(mensagem, erro.message || "Falha ao autenticar.");
   } finally {
     btnEntrar.disabled = false;
-    btnEntrar.textContent = "Entrar no Monitor →";
+    btnEntrar.textContent = "ENTRAR";
   }
 });

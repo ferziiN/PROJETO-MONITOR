@@ -182,12 +182,14 @@ public static class ConfiguracaoExtensions
 
                 try
                 {
-                    _ = await db.Usuarios.FirstOrDefaultAsync();
-                    _ = await db.MetricasServidor.FirstOrDefaultAsync();
-                    _ = await db.Servicos.FirstOrDefaultAsync();
+                    _ = await db.Usuarios.AsNoTracking().OrderBy(u => u.Id).FirstOrDefaultAsync();
+                    _ = await db.MetricasServidor.AsNoTracking().OrderBy(m => m.Id).FirstOrDefaultAsync();
+                    _ = await db.Servicos.AsNoTracking().OrderBy(s => s.Id).FirstOrDefaultAsync();
+                    _ = await db.RegistrosAuditoria.AsNoTracking().OrderBy(r => r.Id).FirstOrDefaultAsync();
                 }
                 catch
                 {
+                    db.ChangeTracker.Clear();
                     await db.Database.EnsureDeletedAsync();
                     await db.Database.EnsureCreatedAsync();
                 }

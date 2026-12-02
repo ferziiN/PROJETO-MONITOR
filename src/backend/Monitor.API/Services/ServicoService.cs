@@ -13,6 +13,7 @@ public interface IServicoService
     Task<IReadOnlyList<ServicoResponse>> ListarAsync(bool? ativo, StatusServico? status, CancellationToken ct = default);
     Task<ServicoResponse?> ObterPorIdAsync(int id, CancellationToken ct = default);
     Task<ServicoResponse> CriarAsync(CriarServicoRequest request, CancellationToken ct = default);
+    Task<bool> TokenEmUsoAsync(string token, CancellationToken ct = default);
     Task<ServicoResponse?> AtualizarAsync(int id, AtualizarServicoRequest request, CancellationToken ct = default);
     Task<ServicoResponse?> AlterarMonitoramentoAsync(int id, bool ativo, CancellationToken ct = default);
     Task<bool> RemoverAsync(int id, CancellationToken ct = default);
@@ -44,6 +45,9 @@ public class ServicoService(MonitorDbContext db) : IServicoService
         var servico = await db.Servicos.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, ct);
         return servico?.ParaResponse();
     }
+
+    public Task<bool> TokenEmUsoAsync(string token, CancellationToken ct = default)
+        => db.Servicos.AnyAsync(s => s.AgenteToken == token.Trim(), ct);
 
     public async Task<ServicoResponse> CriarAsync(CriarServicoRequest request, CancellationToken ct = default)
     {

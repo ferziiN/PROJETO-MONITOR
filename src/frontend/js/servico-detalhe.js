@@ -1,12 +1,12 @@
-import { api } from "./api.js?v=9";
-import { podeExecutarAcao } from "./auth.js?v=9";
-import { CONFIG } from "./config.js?v=9";
-import { inicializarLayout } from "./layout.js?v=9";
+import { api } from "./api.js?v=10";
+import { podeExecutarAcao } from "./auth.js?v=10";
+import { CONFIG } from "./config.js?v=10";
+import { inicializarLayout } from "./layout.js?v=10";
 import {
   ajustarFonteCards, badgeStatus, confirmarModal, escapar, esconderMensagem,
   exibirToast, exportarCsv, formatarDataHora, formatarIntervalo, formatarMs,
   mostrarMensagem, obterParametroUrl, tempoRelativo,
-} from "./utils.js?v=9";
+} from "./utils.js?v=10";
 
 const sessao = inicializarLayout({ telaAtiva: "servico-detalhe", abaAtiva: "dashboard" });
 const id = obterParametroUrl("id");
@@ -23,7 +23,6 @@ const el = {
   tempoMedio: document.getElementById("tempo-medio"),
   graficoLatencia: document.getElementById("grafico-latencia"),
   barraUptime: document.getElementById("barra-uptime"),
-  resumoGrafico: document.getElementById("resumo-grafico"),
   seletorPeriodo: document.getElementById("seletor-periodo"),
   detalhes: document.getElementById("detalhes"),
   historico: document.getElementById("tabela-historico"),
@@ -67,7 +66,7 @@ function renderizarServico(s) {
   el.url.textContent = s.url;
   el.statusAtual.innerHTML = s.ativo ? badgeStatus(s.statusAtual) : '<span class="suave">Pausado</span>';
   el.ultimaResposta.textContent = formatarMs(s.ultimoTempoRespostaMs);
-  el.btnAtivo.textContent = s.ativo ? "Pausar" : "Retomar";
+  el.btnAtivo.textContent = s.ativo ? "PAUSAR" : "RETOMAR";
   el.btnEditar.href = `servico-form.html?id=${s.id}`;
 
   const itens = [
@@ -91,11 +90,6 @@ function renderizarMetricas(m) {
   el.rotuloTempoMedio.textContent = `Resposta média (${periodoAtual})`;
   el.disponibilidade.textContent = m.disponibilidadePercentual == null ? "--" : `${m.disponibilidadePercentual}%`;
   el.tempoMedio.textContent = m.tempoMedioRespostaMs == null ? "--" : `${Math.round(m.tempoMedioRespostaMs)} ms`;
-
-  const faixa = m.tempoMinimoRespostaMs != null && m.tempoMaximoRespostaMs != null
-    ? ` · Mín: ${m.tempoMinimoRespostaMs} ms / Máx: ${m.tempoMaximoRespostaMs} ms (${m.totalVerificacoes} checagens em ${periodoAtual})`
-    : ` (${m.totalVerificacoes} checagens em ${periodoAtual})`;
-  el.resumoGrafico.textContent = `Últimas verificações${faixa}`;
 }
 
 function renderizarGrafico(verificacoes) {
@@ -180,7 +174,8 @@ function renderizarTelemetria(t) {
   if (!t || !t.ultimaLeitura) {
     el.badgeAgente.className = "status desconhecido";
     el.badgeAgente.textContent = "Sem agente";
-    el.telemetriaMeta.textContent = "Nenhuma leitura de CPU/RAM/Disco recebida ainda. Execute o Mini-Agente na VM.";
+    el.telemetriaMeta.textContent = "";
+    el.telemetriaMeta.classList.add("oculto");
     return;
   }
 
@@ -190,7 +185,8 @@ function renderizarTelemetria(t) {
 
   const infoHost = [m.hostname, m.sistemaOperacional].filter(Boolean).join(" · ");
   el.telemetriaMeta.textContent =
-    `${infoHost ? `${infoHost} · ` : ""}Última leitura ${tempoRelativo(m.coletadoEm)} (${formatarDataHora(m.coletadoEm)})`;
+    `${infoHost ? `${infoHost} · ` : ""}${tempoRelativo(m.coletadoEm)}`;
+  el.telemetriaMeta.classList.remove("oculto");
 
   el.metricaCpu.textContent = `${m.cpuPercentual}%`;
   el.barraCpu.style.width = `${Math.min(100, m.cpuPercentual)}%`;
@@ -303,7 +299,7 @@ el.btnExcluir.addEventListener("click", async () => {
   const confirmado = await confirmarModal({
     titulo: "Excluir serviço",
     mensagem: `Deseja excluir "${servicoAtual?.nome}" e todo o seu histórico de verificações?`,
-    textoConfirmar: "Excluir permanentemente",
+    textoConfirmar: "EXCLUIR",
     perigo: true,
   });
   if (!confirmado) return;
@@ -355,8 +351,8 @@ el.btnCopiarWindows.addEventListener("click", async () => {
 el.btnRotacionarToken.addEventListener("click", async () => {
   const confirmado = await confirmarModal({
     titulo: "Rotacionar token do agente",
-    mensagem: "O token atual deixará de funcionar imediatamente na VM. Deseja gerar um novo?",
-    textoConfirmar: "Gerar novo token",
+    mensagem: "O token atual deixará de funcionar imediatamente no servidor monitorado. Deseja gerar um novo?",
+    textoConfirmar: "GERAR NOVO TOKEN",
     perigo: true,
   });
   if (!confirmado) return;

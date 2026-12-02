@@ -1,22 +1,23 @@
 import {
   ehAdmin, encerrarSessao, exigirAutenticacao,
   PERMISSOES_POR_PERFIL, podeAcessarTela,
-} from "./auth.js?v=9";
-import { escapar, exibirToast } from "./utils.js?v=9";
+} from "./auth.js?v=10";
+import { escapar, exibirToast } from "./utils.js?v=10";
 
-/** Ícones vetoriais SVG estilo Apple SF Symbols (monocromáticos, herdam currentColor). */
-const ICONES_SF = {
-  home: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6"/></svg>`,
-  plus: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>`,
-  users: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-  bolt: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
+/** Ícones vetoriais minimalistas monocromáticos. */
+const ICONES = {
+  home: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M9.5 20v-6h5v6"/></svg>`,
+  plus: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+  users: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 19a5 5 0 0 1 5-4.5"/></svg>`,
+  audit: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`,
+  docs: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>`,
   lock: `<svg class="icone-svg pequeno" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
-  logout: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  logout: `<svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/></svg>`,
 };
 
 /**
- * Injeta a Sidebar lateral retrátil com translucidez (macOS Vibrancy) no desktop
- * e Bottom Tab Bar estilo iOS no mobile.
+ * Injeta a Sidebar lateral retrátil com identidade visual Monitor no desktop
+ * e barra inferior no mobile.
  */
 export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
   const sessao = exigirAutenticacao(telaAtiva);
@@ -33,14 +34,14 @@ export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
   const itensMenu = [
     {
       id: "dashboard",
-      icone: ICONES_SF.home,
-      rotulo: "Home · Dashboard",
+      icone: ICONES.home,
+      rotulo: "Dashboard",
       href: "dashboard.html",
       liberado: true,
     },
     {
       id: "servico-form",
-      icone: ICONES_SF.plus,
+      icone: ICONES.plus,
       rotulo: "Cadastrar Serviço",
       href: podeCadastrar ? "servico-form.html" : "#",
       liberado: podeCadastrar,
@@ -48,16 +49,24 @@ export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
     },
     {
       id: "usuarios",
-      icone: ICONES_SF.users,
-      rotulo: "Usuários & Perfis",
+      icone: ICONES.users,
+      rotulo: "Usuários",
       href: admin ? "usuarios.html" : "#",
       liberado: admin,
       restritoAdmin: true,
     },
     {
+      id: "auditoria",
+      icone: ICONES.audit,
+      rotulo: "Auditoria",
+      href: admin ? "auditoria.html" : "#",
+      liberado: admin,
+      restritoAdmin: true,
+    },
+    {
       id: "api-docs",
-      icone: ICONES_SF.bolt,
-      rotulo: "API Docs (Scalar)",
+      icone: ICONES.docs,
+      rotulo: "API Docs",
       href: "/scalar",
       externo: true,
       liberado: admin,
@@ -68,9 +77,13 @@ export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
   containerSidebar.setAttribute("aria-label", "Navegação principal");
   containerSidebar.innerHTML = `
     <div class="sidebar-topo">
-      <a class="sidebar-item-linha marca-sidebar" href="dashboard.html" title="Monitor — Home">
-        <span class="sidebar-slot-icone"><span class="pulso"></span></span>
-        <span class="sidebar-colapsavel marca-titulo">MONITOR</span>
+      <a class="marca-sidebar" href="dashboard.html" title="Monitor">
+        <span class="marca-sidebar-recolhida">
+          <img src="../assets/favicon.png?v=10" alt="Monitor" class="logo-sidebar-icone">
+        </span>
+        <span class="marca-sidebar-expandida">
+          <img src="../assets/logo-principal.png?v=10" alt="Monitor - Infrastructure Monitoring Platform" class="logo-sidebar-principal">
+        </span>
       </a>
     </div>
 
@@ -80,7 +93,7 @@ export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
         const bloqueado = !item.liberado ? "bloqueado" : "";
         const alvo = item.externo ? 'target="_blank" rel="noopener"' : "";
         const tagRestrito = item.restritoAdmin && !admin
-          ? `<span class="tag-permissao restrito" title="Exclusivo ADMIN">${ICONES_SF.lock}</span>`
+          ? `<span class="tag-permissao restrito" title="Exclusivo ADMIN">${ICONES.lock}</span>`
           : "";
 
         return `
@@ -109,14 +122,13 @@ export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
         </div>
       </div>
 
-      <button class="botao btn-logout" id="btn-logout" title="Sair / Trocar conta">
-        <span class="sidebar-slot-icone">${ICONES_SF.logout}</span>
-        <span class="sidebar-colapsavel">Sair da conta</span>
+      <button type="button" class="botao btn-logout" id="btn-logout" title="Sair da conta">
+        <span class="sidebar-slot-icone">${ICONES.logout}</span>
+        <span class="sidebar-colapsavel">SAIR</span>
       </button>
     </div>
   `;
 
-  // Feedback não-bloqueante via Toast quando logado como USUÁRIO e clicar em item restrito
   containerSidebar.querySelectorAll('.sidebar-link[data-liberado="false"]').forEach((link) => {
     link.addEventListener("click", (e) => {
       e.preventDefault();
@@ -130,7 +142,7 @@ export function inicializarLayout({ telaAtiva, abaAtiva = telaAtiva }) {
 }
 
 export function atualizarContadorAlertasSidebar() {
-  // Mantida por compatibilidade; os alertas ficam centralizados na Home Page.
+  // Mantida por compatibilidade.
 }
 
 function obterIniciais(nome = "") {

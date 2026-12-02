@@ -17,7 +17,7 @@ export function escapar(valor) {
     .replaceAll("'", "&#39;");
 }
 
-/** Badge colorido de status (🟢 / 🔴 / 🟡 / cinza). */
+/** Badge colorido de status. */
 export function badgeStatus(status) {
   const classe = (status || "Desconhecido").toLowerCase();
   return `<span class="status ${classe}" role="status">${ROTULOS_STATUS[status] ?? status}</span>`;
@@ -102,7 +102,7 @@ export function exibirToast(texto, tipo = "sucesso") {
 export function confirmarModal({
   titulo = "Confirmar ação",
   mensagem = "Deseja continuar?",
-  textoConfirmar = "Confirmar",
+  textoConfirmar = "CONFIRMAR",
   perigo = true,
 } = {}) {
   return new Promise((resolve) => {
@@ -113,8 +113,8 @@ export function confirmarModal({
         <h3 id="modal-titulo">${escapar(titulo)}</h3>
         <p>${escapar(mensagem)}</p>
         <div class="acoes">
-          <button type="button" class="botao" data-acao="cancelar">Cancelar</button>
-          <button type="button" class="botao ${perigo ? "perigo" : "primario"}" data-acao="confirmar">${escapar(textoConfirmar)}</button>
+          <button type="button" class="botao" data-acao="cancelar">CANCELAR</button>
+          <button type="button" class="botao ${perigo ? "perigo" : "primario"}" data-acao="confirmar">${escapar(textoConfirmar).toUpperCase()}</button>
         </div>
       </div>
     `;
@@ -143,8 +143,7 @@ export function ajustarFonteCards() {
   const seletores = [
     { sel: ".card.resumo .valor", maxPx: 26, minPx: 11 },
     { sel: ".card.resumo .rotulo", maxPx: 11.5, minPx: 8.5 },
-    { sel: ".card-atalho .atalho-titulo", maxPx: 14, minPx: 10 },
-    { sel: ".card-atalho .atalho-desc", maxPx: 12, minPx: 9 },
+    { sel: ".card-atalho .atalho-titulo", maxPx: 12.5, minPx: 9.5 },
     { sel: ".detalhes dd", maxPx: 14, minPx: 9.5 },
     { sel: ".detalhes dt", maxPx: 12, minPx: 9 },
   ];

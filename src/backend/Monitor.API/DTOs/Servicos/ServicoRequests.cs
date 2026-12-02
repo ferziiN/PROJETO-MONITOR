@@ -38,7 +38,16 @@ public abstract record ServicoRequestBase
     public bool Ativo { get; init; } = true;
 }
 
-public record CriarServicoRequest : ServicoRequestBase;
+public record CriarServicoRequest : ServicoRequestBase
+{
+    /// <summary>
+    /// Token opcional pré-definido para o Monitor.Agent.exe. Quando omitido, é gerado automaticamente.
+    /// </summary>
+    [StringLength(64, MinimumLength = 8, ErrorMessage = "O token do agente deve ter entre 8 e 64 caracteres.")]
+    [RegularExpression(@"^[A-Za-z0-9_\-]+$",
+        ErrorMessage = "O token do agente deve conter apenas letras, números, hífen ou sublinhado.")]
+    public string? AgenteToken { get; init; }
+}
 
 public record AtualizarServicoRequest : ServicoRequestBase;
 

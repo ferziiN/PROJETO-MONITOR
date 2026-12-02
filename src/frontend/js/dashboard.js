@@ -1,11 +1,13 @@
-import { api } from "./api.js?v=9";
-import { ehAdmin, podeAcessarTela, podeExecutarAcao } from "./auth.js?v=9";
-import { CONFIG } from "./config.js?v=9";
-import { atualizarContadorAlertasSidebar, inicializarLayout } from "./layout.js?v=9";
+import { api } from "./api.js?v=10";
+import { ehAdmin, podeAcessarTela, podeExecutarAcao } from "./auth.js?v=10";
+import { CONFIG } from "./config.js?v=10";
+import { atualizarContadorAlertasSidebar, inicializarLayout } from "./layout.js?v=10";
 import {
-  ajustarFonteCards, badgeStatus, escapar, esconderMensagem, exibirToast,
+  ajustarFonteCards, badgeStatus, confirmarModal, escapar, esconderMensagem, exibirToast,
   formatarIntervalo, formatarMs, mostrarMensagem, obterParametroUrl, tempoRelativo,
-} from "./utils.js?v=9";
+} from "./utils.js?v=10";
+
+const ICONE_LIXEIRA = `<svg class="icone-svg pequeno" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v5M14 11v5"/></svg>`;
 
 const sessao = inicializarLayout({ telaAtiva: "dashboard" });
 const admin = ehAdmin(sessao);
@@ -28,6 +30,7 @@ const el = {
   secaoAlertas: document.getElementById("secao-alertas"),
   listaAlertas: document.getElementById("lista-alertas"),
   btnReconhecerTodos: document.getElementById("btn-reconhecer-todos"),
+  btnLimparAlertas: document.getElementById("btn-limpar-alertas"),
   filtroBusca: document.getElementById("filtro-busca"),
   filtroStatus: document.getElementById("filtro-status"),
   btnAtualizar: document.getElementById("btn-atualizar"),
@@ -39,7 +42,7 @@ function aplicarContextoUsuario() {
   if (!sessao) return;
 
   el.saudacaoUsuario.textContent = `Olá, ${sessao.nome}`;
-  el.badgePerfilTopo.textContent = admin ? "ADMIN · ACESSO TOTAL" : "USUÁRIO · MONITORAMENTO";
+  el.badgePerfilTopo.textContent = admin ? "ADMIN" : "USUÁRIO";
   el.badgePerfilTopo.className = `badge-perfil ${admin ? "admin" : "usuario"}`;
 
   if (!podeAcessarTela("servico-form", sessao)) {
@@ -54,6 +57,7 @@ function aplicarContextoUsuario() {
 
   if (!podeExecutarAcao("reconhecer-alertas", sessao)) {
     el.btnReconhecerTodos.classList.add("oculto");
+    el.btnLimparAlertas.classList.add("oculto");
   }
 
   if (obterParametroUrl("acessoNegado") === "1") {
@@ -78,27 +82,61 @@ function renderizarAlertas(alertas = []) {
     return;
   }
 
-  const podeReconhecer = podeExecutarAcao("reconhecer-alertas", sessao);
+  const podeGerenciar = podeExecutarAcao("reconhecer-alertas", sessao);
   el.secaoAlertas.classList.remove("oculto");
   el.listaAlertas.innerHTML = alertas.map((a) => {
     const classeTipo = (a.tipo || "Indisponibilidade").toLowerCase();
     const classeRec = a.reconhecido ? "reconhecido" : "";
+    const acoesHtml = podeGerenciar
+      ? `<div class="acoes">
+           ${a.reconhecido ? "" : `<button type="button" class="botao pequeno" data-reconhecer="${a.id}">CONFIRMAR</button>`}
+           <button type="button" class="botao pequeno perigo botao-icone" data-excluir-alerta="${a.id}" title="Excluir alerta" aria-label="Excluir alerta">${ICONE_LIXEIRA}</button>
+         </div>`
+      : "";
+
     return `
       <div class="item-alerta ${classeTipo} ${classeRec}">
         <div>
           <div><a href="servico.html?id=${a.servicoId}"><strong>${escapar(a.mensagem)}</strong></a></div>
           <div class="meta">${tempoRelativo(a.criadoEm)} · ${a.reconhecido ? "Reconhecido" : "Pendente"}</div>
         </div>
-        ${a.reconhecido || !podeReconhecer ? "" : `<button class="botao pequeno" data-reconhecer="${a.id}">✓ OK</button>`}
+        ${acoesHtml}
       </div>`;
   }).join("");
 
   el.listaAlertas.querySelectorAll("[data-reconhecer]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       btn.disabled = true;
-      await api.reconhecerAlerta(btn.dataset.reconhecer);
-      exibirToast("Alerta reconhecido.");
-      await carregar();
+      try {
+        await api.reconhecerAlerta(btn.dataset.reconhecer);
+        exibirToast("Alerta reconhecido.");
+        await carregar();
+      } catch (erro) {
+        exibirToast(erro.message, "erro");
+        btn.disabled = false;
+      }
+    });
+  });
+
+  el.listaAlertas.querySelectorAll("[data-excluir-alerta]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const confirmado = await confirmarModal({
+        titulo: "Excluir alerta",
+        mensagem: "Remover este alerta da central? A exclusão ficará registrada na Auditoria.",
+        textoConfirmar: "EXCLUIR",
+        perigo: true,
+      });
+      if (!confirmado) return;
+
+      btn.disabled = true;
+      try {
+        await api.excluirAlerta(btn.dataset.excluirAlerta);
+        exibirToast("Alerta excluído e registrado na Auditoria.");
+        await carregar();
+      } catch (erro) {
+        exibirToast(erro.message, "erro");
+        btn.disabled = false;
+      }
     });
   });
 }
@@ -141,7 +179,7 @@ function renderizarTabela() {
       <td class="mono">${formatarMs(s.ultimoTempoRespostaMs)}</td>
       <td class="suave">${tempoRelativo(s.ultimaVerificacaoEm)}</td>
       <td class="suave">${formatarIntervalo(s.intervaloSegundos)}</td>
-      <td><a class="botao pequeno" href="servico.html?id=${s.id}">Detalhes</a></td>
+      <td><a class="botao pequeno" href="servico.html?id=${s.id}">DETALHES</a></td>
     </tr>`).join("");
 }
 
@@ -153,8 +191,7 @@ async function carregar() {
     renderizarResumo(dados);
     renderizarAlertas(dados.alertasRecentes ?? []);
     renderizarTabela();
-    el.ultimaAtualizacao.textContent =
-      `Atualizado às ${new Date().toLocaleTimeString("pt-BR")} · atualização automática a cada ${CONFIG.INTERVALO_ATUALIZACAO_MS / 1000}s`;
+    el.ultimaAtualizacao.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
   } catch (erro) {
     mostrarMensagem(el.mensagem, erro.message);
   }
@@ -162,18 +199,45 @@ async function carregar() {
 
 el.btnAtualizar.addEventListener("click", async () => {
   el.btnAtualizar.disabled = true;
-  el.btnAtualizar.textContent = "↻ Atualizando…";
+  el.btnAtualizar.textContent = "ATUALIZANDO...";
   await carregar();
   el.btnAtualizar.disabled = false;
-  el.btnAtualizar.textContent = "↻ Atualizar agora";
+  el.btnAtualizar.textContent = "ATUALIZAR";
 });
 
 el.filtroBusca.addEventListener("input", renderizarTabela);
 el.filtroStatus.addEventListener("change", renderizarTabela);
+
 el.btnReconhecerTodos.addEventListener("click", async () => {
-  await api.reconhecerTodosAlertas();
-  exibirToast("Todos os alertas pendentes foram reconhecidos.");
-  await carregar();
+  try {
+    await api.reconhecerTodosAlertas();
+    exibirToast("Alertas pendentes reconhecidos.");
+    await carregar();
+  } catch (erro) {
+    exibirToast(erro.message, "erro");
+  }
+});
+
+el.btnLimparAlertas.addEventListener("click", async () => {
+  const confirmado = await confirmarModal({
+    titulo: "Limpar central de alertas",
+    mensagem: "Deseja excluir todos os alertas da central? Esta ação será registrada na Auditoria.",
+    textoConfirmar: "LIMPAR ALERTAS",
+    perigo: true,
+  });
+  if (!confirmado) return;
+
+  el.btnLimparAlertas.disabled = true;
+  try {
+    const res = await api.limparAlertas();
+    const total = res?.removidos ?? 0;
+    exibirToast(total > 0 ? `${total} alerta(s) limpo(s) e registrado(s) na Auditoria.` : "Nenhum alerta para limpar.");
+    await carregar();
+  } catch (erro) {
+    exibirToast(erro.message, "erro");
+  } finally {
+    el.btnLimparAlertas.disabled = false;
+  }
 });
 
 el.atalhoVerificarTodos.addEventListener("click", async () => {
@@ -184,7 +248,7 @@ el.atalhoVerificarTodos.addEventListener("click", async () => {
   try {
     await Promise.all(ativos.map((s) => api.verificarAgora(s.id)));
     await carregar();
-    exibirToast(`Varredura concluída em ${ativos.length} serviço(s)!`);
+    exibirToast(`Varredura concluída em ${ativos.length} serviço(s).`);
   } catch (erro) {
     mostrarMensagem(el.mensagem, erro.message);
   } finally {
