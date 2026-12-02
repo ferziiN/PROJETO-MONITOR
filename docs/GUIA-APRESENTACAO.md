@@ -10,6 +10,16 @@ Este documento foi preparado para você apresentar o **Projeto Monitor** com seg
 
 **Problema que resolve:** empresas e equipes de TI muitas vezes só descobrem que um servidor caiu ou travou quando o cliente reclama. O Monitor antecipa esse problema, centralizando disponibilidade, saúde de hardware, alertas e auditoria em um único painel.
 
+### Resumo rápido de como funciona o Agente (`Monitor.Agent.exe`)
+- **O que é:** executável único (`.exe`) que roda no computador/servidor do cliente sem precisar instalar nada (não precisa de .NET nem script). Ele lê um arquivo `agente.json` na mesma pasta contendo o endereço do Monitor e o Token daquela máquina.
+- **Trava de segurança:** assim que abre, o `.exe` se identifica na API usando o Token (`X-Agent-Token`). Se aquele computador não estiver cadastrado no Monitor, o sistema bloqueia na hora (erro `401`) e o agente não funciona.
+- **Coleta leve e simultânea:** a cada poucos segundos ele mede de forma leve (menos de 1% de CPU) a **latência da rede**, **CPU**, **GPU**, **Memória RAM** e **Disco** usando APIs nativas do próprio Windows e envia um JSON pequeno para a API do Monitor.
+- **Funciona em redes diferentes:** trabalha no modelo *push* — é o agente no cliente que envia os dados para fora até a API. Por isso o cliente não precisa de IP fixo nem mexer em firewall ou roteador.
+- **Detecção de queda imediata e por falha:**
+  - Ao fechar o `.exe` (inclusive clicando no `X` da janela) ou desligar o PC, ele avisa a API antes de encerrar e o servidor muda para **Offline** na hora, gerando alerta na Central de Alertas.
+  - Se cair a luz ou a internet sem dar tempo de avisar, o servidor percebe que parou de receber o sinal de vida (*heartbeat*) e também marca como **Offline** automaticamente.
+- **Alertas preventivos:** se CPU/RAM passar de `90%` ou GPU/Disco passar de `95%`, o sistema gera um alerta preventivo automaticamente no painel.
+
 ---
 
 ## 2. Como o sistema funciona por dentro (Termos técnicos explicados em linguagem simples)
