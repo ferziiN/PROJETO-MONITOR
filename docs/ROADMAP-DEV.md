@@ -12,11 +12,13 @@
 | Documentação de escopo | ✅ Concluída |
 | Estrutura de pastas | ✅ Criada |
 | Repositório Git / GitHub | ✅ Configurado |
-| Código back-end | ✅ Concluído (Sprints 1, 2 e 5 — CRUD, Monitoramento, Métricas e Alertas) |
-| Código front-end | ✅ Concluído (Sprints 3 e 5 — Dashboard, Filtros, Alertas e Gráficos) |
-| Infraestrutura (Docker/Nginx) | ✅ Configurada (Sprint 4 — `Dockerfile`, `docker-compose.yml`, `nginx.conf` e `deploy.sh`) |
+| Código back-end | ✅ Concluído (CRUD, Monitoramento, JWT/PBKDF2, Telemetria CPU/GPU/RAM/Disco, Alertas e Auditoria) |
+| Código front-end | ✅ Concluído (Rebranding oficial, Dashboard, Detalhes, Usuários, Auditoria e Exportação CSV) |
+| Agente executável Windows | ✅ Concluído (`src/agent/Monitor.Agent` — `Monitor.Agent.exe` single-file com GPU e desconexão imediata) |
+| Testes & CI | ✅ Concluído (`Monitor.Tests` com 35 testes xUnit + GitHub Actions CI) |
+| Infraestrutura (Docker/Nginx) | 🟡 Artefatos prontos (`Dockerfile`, `docker-compose.yml`, `nginx.conf`, `deploy.sh`); falta apenas deploy em servidor Linux de produção |
 
-> As Fases 1 a 5 do roadmap estão implementadas e prontas para execução local (SQLite/PostgreSQL) ou via Docker Compose.
+> As Sprints 1, 2, 3 e 5 (além dos módulos avançados de Segurança, Telemetria, Agente Executável e Auditoria) estão concluídas e prontas para execução local (SQLite/PostgreSQL) ou via Docker Compose. Apenas o provisionamento do servidor Linux em produção (Sprint 4) segue pendente.
 
 ---
 
@@ -73,7 +75,7 @@ A ideia central é: **construir de dentro pra fora**. Primeiro o coração do si
 - [✅] Criar as configurações Fluent API em `Data/Configurations/`
 
 #### 1.4 — Criar Migrations e aplicar
-- [✅] Gerar migrations (`InitialCreate` e `AddAlertas`)
+- [✅] Gerar migrations (`InitialCreate`, `AddAlertas`, `AddUsuarios`, `AddTelemetriaHardware`, `AddAgenteGpuEHeartbeat` e `AddAuditoria`)
 - [✅] Aplicar esquema automaticamente ao iniciar a API (`EnsureCreatedAsync` para SQLite / `MigrateAsync` para PostgreSQL)
 
 #### 1.5 — Criar DTOs
@@ -146,12 +148,13 @@ A ideia central é: **construir de dentro pra fora**. Primeiro o coração do si
 - [✅] Criar os módulos JS principais em `js/` (`api.js`, `auth.js`, `layout.js`, `config.js`, `utils.js`)
 - [✅] Implementar **Abas Laterais (Sidebar)** responsiva para separar e centralizar a navegação entre as telas
 
-#### 3.2 — Home Responsiva & Página do Dashboard
-- [✅] Criar Hero Banner moderno com saudação do usuário autenticado, badge de perfil (`ADMIN` / `USUÁRIO`) e estado geral
+#### 3.2 — Dashboard Responsivo & Identidade Visual
+- [✅] Criar cabeçalho com saudação do usuário autenticado, badge de perfil (`ADMIN` / `USUÁRIO`) e última atualização
 - [✅] Criar grade de **Atalhos Rápidos** (Cadastrar Serviço, Varredura Imediata, Central de Alertas e Frota Monitorada)
-- [✅] Exibir contadores de resumo (total, online, offline, atenção, latência média e alertas ativos)
-- [✅] Listar serviços monitorados em tabela com busca, filtro por status e indicadores coloridos (🟢🔴🟡)
-- [✅] Atualização automática dos dados (polling a cada X segundos)
+- [✅] Exibir contadores de resumo (Monitorados, Online, Offline, Atenção, Resposta média e Alertas ativos)
+- [✅] Listar serviços monitorados em tabela com busca, filtro por status e badges semânticos coloridos
+- [✅] Aplicar identidade visual oficial (logotipo principal no login/sidebar, favicon minimalista, ícones SVG limpos e botões em caixa alta)
+- [✅] Atualização automática dos dados (polling periódico)
 
 #### 3.3 — Autenticação JWT e Controle de Acesso por Perfil (ADMIN vs USUÁRIO)
 - [✅] Criar tela de **Login** estilizada (`pages/login.html` + `js/login.js`) no padrão visual dark da plataforma
@@ -239,10 +242,11 @@ A ideia central é: **construir de dentro pra fora**. Primeiro o coração do si
 - [✅] Adicionar gráfico SVG interativo de tempo de resposta
 - [✅] Seletor de período (`1h`, `24h`, `7d`, `30d`) na tela de detalhes
 
-#### 5.3 — Sistema de alertas
+#### 5.3 — Sistema de alertas e Auditoria
 - [✅] Detectar quando serviço muda para `Offline` ou `Atencao` (e resolver automaticamente ao voltar para `Online`)
-- [✅] Criar registro de alerta no banco (`Alerta` + `AlertasController`)
-- [✅] Exibir alertas no dashboard (card contador + lista de alertas com botão de reconhecimento)
+- [✅] Criar registro de alerta no banco (`Alerta` + `AlertasController`) com tipos `Indisponibilidade`, `Lentidao`, `Recuperacao` e `Hardware`
+- [✅] Exibir alertas no dashboard (card contador, reconhecimento individual/em lote e exclusão/limpeza com ícone de lixeira)
+- [✅] Registrar trilha completa de **Auditoria** (`RegistroAuditoria` + `AuditoriaController` + tela `auditoria.html` exclusiva para `ADMIN`)
 - [✅] Definir regras configuráveis de timeout e limite de atenção (`MonitoramentoOptions`)
 
 #### 5.4 — Notificações (opcional/futuro)
@@ -260,14 +264,15 @@ Estas funcionalidades **não são prioridade agora**, mas devem ser consideradas
 
 | Funcionalidade | Prioridade | Complexidade | Status |
 |---|---|---|---|
-| Autenticação JWT, PBKDF2 e Perfis (`ADMIN` / `USUÁRIO`) | 🔴 Alta | Média | ✅ Implementado (`TokenService`, `PasswordHasher`, `[Authorize(Roles = "Admin")]`) |
-| Gestão de Usuários & Perfis (`ADMIN`) | 🔴 Alta | Baixa | ✅ Implementado (`UsuariosController` + tela `usuarios.html`) |
-| Agente de monitoramento (CPU, RAM, disco) | 🟡 Média | Alta | ✅ Implementado (`POST /api/metricas`, `agente-monitor.sh`/`.ps1` e medidores no Dashboard) |
-| Testes Automatizados (xUnit) & CI (GitHub Actions) | 🔴 Alta | Média | ✅ Implementado (`Monitor.Tests` com 27 testes + `.github/workflows/ci.yml`) |
-| Exportação de Relatórios (CSV) | 🟡 Média | Baixa | ✅ Implementado (verificações e telemetria de hardware na tela de detalhes) |
-| Monitoramento de containers Docker | 🟡 Média | Média | ⏳ Futuro |
-| Centralização de logs | 🟢 Baixa | Alta | ⏳ Futuro |
-| Monitoramento de múltiplos ambientes | 🟢 Baixa | Alta | ⏳ Futuro |
+| Autenticação JWT, PBKDF2 e Perfis (`ADMIN` / `USUÁRIO`) | Alta | Média | ✅ Implementado (`TokenService`, `PasswordHasher`, `[Authorize(Roles = "Admin")]`) |
+| Gestão de Usuários & Perfis (`ADMIN`) | Alta | Baixa | ✅ Implementado (`UsuariosController` + tela `usuarios.html`) |
+| Agente de monitoramento (CPU, GPU, RAM, disco e rede) | Média | Alta | ✅ Implementado (`Monitor.Agent.exe` + scripts `.sh`/`.ps1`, `POST /api/agente/conectar`, `desconectar`, `/api/metricas`, token opcional pré-definido) |
+| Auditoria Administrativa e Limpeza de Alertas | Alta | Média | ✅ Implementado (`AuditoriaController`, `AuditoriaService`, `DELETE /api/alertas` e tela `auditoria.html`) |
+| Testes Automatizados (xUnit) & CI (GitHub Actions) | Alta | Média | ✅ Implementado (`Monitor.Tests` com 35 testes em 7 arquivos + `.github/workflows/ci.yml`) |
+| Exportação de Relatórios (CSV) | Média | Baixa | ✅ Implementado (verificações, telemetria de hardware com GPU e registros de auditoria) |
+| Monitoramento de containers Docker | Média | Média | ⏳ Futuro |
+| Centralização de logs | Baixa | Alta | ⏳ Futuro |
+| Monitoramento de múltiplos ambientes | Baixa | Alta | ⏳ Futuro |
 
 ---
 

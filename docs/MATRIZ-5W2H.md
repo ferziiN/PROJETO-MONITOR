@@ -1,6 +1,7 @@
 # Matriz 5W2H — Projeto Monitor
 
-> Análise estruturada do projeto utilizando a metodologia 5W2H, elaborada a partir da documentação existente.
+> Análise estruturada elaborada no planejamento inicial do projeto (30/09/2026) utilizando a metodologia 5W2H.  
+> **Nota de atualização:** além do MVP descrito abaixo, as evoluções previstas (histórico, alertas com limpeza, telemetria de CPU/GPU/RAM/Disco via `Monitor.Agent.exe` e scripts, autenticação JWT/PBKDF2 com perfis `ADMIN`/`USUÁRIO`, módulo de Auditoria, banco híbrido SQLite/PostgreSQL e CI com 35 testes xUnit) **já foram implementadas** — consulte o [ROADMAP-DEV.md](./ROADMAP-DEV.md) e o [GUIA-APRESENTACAO.md](./GUIA-APRESENTACAO.md) para o estado atual.
 
 ---
 
@@ -215,7 +216,7 @@ Os documentos possuem informações complementares e, em alguns casos, sobrepost
 
 - **README.md** como fonte principal para **problema, personas, requisitos funcionais/não funcionais e casos de uso**. Este documento fornece a visão mais estruturada do ponto de vista acadêmico (Etapas 1 e 2 do projeto A3), com persona detalhada, jornada do usuário e requisitos formais codificados (RF01–RF05, RNF01–RNF04).
 
-- **ESCOPO-PROJETO.md** como fonte principal para **escopo do MVP, fases de desenvolvimento, stack tecnológica, arquitetura e critérios de sucesso**. Este é o documento mais abrangente (527 linhas), cobrindo desde a visão geral até a evolução futura, incluindo detalhamento técnico da arquitetura, fluxos de monitoramento e o plano incremental de 7 fases.
+- **ESCOPO-PROJETO.md** como fonte principal para **escopo do MVP, fases de desenvolvimento, stack tecnológica, arquitetura e critérios de sucesso**. Este documento abrange desde a visão geral até a evolução futura, incluindo detalhamento técnico da arquitetura, fluxos de monitoramento e o plano incremental de 7 fases.
 
 - **ESTRUTURA-PASTAS.md** como fonte para **organização técnica e mapeamento escopo → implementação**. Este documento permitiu validar a coerência entre o que foi planejado no escopo e como a estrutura do código foi organizada para suportá-lo.
 
@@ -240,6 +241,6 @@ Registramos esta observação e as decisões técnicas correspondentes no planej
 
 ### 2. Impacto no Servidor da Aplicação (Projeto Monitor)
 * **I/O Não Bloqueante e Assíncrono (.NET `async/await`):** As requisições de saída são operações *I/O-bound*. O runtime do .NET libera as threads do *thread pool* durante a espera pela resposta da rede, mantendo os recursos livres para atender o dashboard e outras operações.
-* **Execução em Segundo Plano ([RNF01](file:///c:/Users/sync/Desktop/ProjetosPessoais/ProjetoMonitor/docs/MATRIZ-5W2H.md#L41-L48)):** As rotinas periódicas de checagem rodam de forma desacoplada através de um serviço em segundo plano (`BackgroundService`), garantindo que o processamento das verificações não degrade a responsividade da API REST e da interface web.
+* **Execução em Segundo Plano ([RNF01](#requisitos-não-funcionais-rnf)):** As rotinas periódicas de checagem rodam de forma desacoplada através de um serviço em segundo plano (`BackgroundService`), garantindo que o processamento das verificações não degrade a responsividade da API REST e da interface web.
 * **Gestão de Sockets e Concorrência:** O uso de `IHttpClientFactory` gerencia o ciclo de vida dos sockets e previne problemas comuns como *socket exhaustion*, enquanto técnicas de paralelismo controlado evitam sobrecarga de conexões simultâneas.
 

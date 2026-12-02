@@ -1,6 +1,6 @@
-# 📊 Análise de Expansão de Escopo: Monitoramento Completo (CPU, Memória e Disco)
+# Análise de Expansão de Escopo: Monitoramento Completo (CPU, GPU, Memória e Disco)
 
-> **Documento de Apoio à Decisão Técnica**  
+> **Status:** **APROVADO E IMPLEMENTADO** (ver seção 6 — Resumo da Implementação Realizada).  
 > **Origem:** Feedback recebido durante o Pitch do projeto com o **Prof. Glender**  
 > **Objetivo:** Avaliar vantagens, desvantagens, impacto arquitetural e estratégia de viabilização para transformar o Projeto Monitor em uma plataforma completa de observabilidade de infraestrutura.
 
@@ -36,9 +36,9 @@ Este documento formaliza o estudo de viabilidade técnica para que a equipe poss
 * Em um modelo puramente HTTP, a equipe só descobre um incidente quando a aplicação cai (erro 500 ou timeout).
 * Com telemetria de hardware, o sistema emite avisos de **Atenção (Amarelo)** quando o consumo de RAM atinge 90% ou o disco está em 98%, permitindo ação antes do serviço colapsar.
 
-### 📈 3. Dashboard Rico e Visualmente Impressionante
-* Permite gráficos em linha temporal com Chart.js ou ApexCharts (curvas de uso de CPU ao longo do dia).
-* Exibição de medidores visuais (*gauges* circulares, barras de progresso coloridas de disco e memória), tornando a interface web moderna e atrativa.
+### 3. Dashboard Rico e Visualmente Claro
+* Permite gráficos em linha temporal (implementados em **SVG nativo puro**, sem dependências externas pesadas) e barra de histórico de uptime.
+* Exibição de 4 medidores visuais de hardware (**CPU, GPU, Memória RAM e Disco**) com barras de progresso coloridas e alertas preventivos.
 
 ### 🤝 4. Divisão Natural e Eficiente entre as Frentes de Trabalho
 * **Equipe de Infraestrutura:** Assume a criação do script de coleta, testes em containers Docker/Linux e definição das faixas aceitáveis de consumo de hardware.
@@ -102,9 +102,12 @@ Para colher os benefícios da robustez exigida no pitch sem comprometer o cronog
 
 ---
 
-## 6. Próxima Etapa (Após Leitura e Decisão)
+## 6. Decisão e Implementação Realizada
 
-Quando você e a equipe estiverem prontos para retomar:
+A expansão de escopo foi **APROVADA** e implementada no modelo híbrido, evoluindo inclusive além da proposta inicial de scripts simples:
 
-* **Se APROVADO:** Atualizaremos o [ROADMAP-DEV.md](./ROADMAP-DEV.md) reorganizando as tarefas e inserindo a Sprint do Módulo de Métricas e Mini-Agente.
-* **Se REJEITADO ou POSTERGADO:** Manteremos o foco 100% no MVP sintético original de HTTP/HTTPS conforme planejado inicialmente.
+- **Back-end (`MetricasController` + `MetricaServidor`):** endpoints `POST /api/agente/conectar` (handshake obrigatório), `POST /api/metricas` (coleta de CPU, GPU, RAM, Disco e latência de rede via `X-Agent-Token`), `POST /api/agente/desconectar` (queda imediata ao encerrar), além de alertas preventivos de hardware (`CPU/RAM >= 90%`, `GPU/Disco >= 95%`) e monitoramento de *heartbeat* no `MonitoramentoWorker`.
+- **Agentes disponíveis:**
+  - **Executável nativo Windows (`src/agent/Monitor.Agent/` -> `Monitor.Agent.exe`):** binário único autônomo com coleta via APIs nativas Win32 (`GetSystemTimes`, `GlobalMemoryStatusEx`), leitura de **GPU** (`nvidia-smi` / WDDM 3D) e desconexão imediata ao fechar a janela.
+  - **Scripts leves (`infra/scripts/agente-monitor.sh` e `agente-monitor.ps1`):** alternativa sem compilação para Linux e PowerShell.
+- **Front-end (`servico.html` / `servico-detalhe.js`):** 4 medidores de hardware (CPU, GPU, RAM e Disco), download de `agente.json`, rotação de token e exportação CSV.

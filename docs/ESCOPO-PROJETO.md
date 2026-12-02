@@ -1,5 +1,7 @@
 # MONITOR — Escopo do Projeto
 
+> **Nota de status:** Este documento registra o escopo inicial e o planejamento incremental do projeto. Conforme acompanhado no [ROADMAP-DEV.md](./ROADMAP-DEV.md), o MVP e as evoluções avançadas (histórico, alertas com limpeza, telemetria de CPU/GPU/RAM/Disco via `Monitor.Agent.exe` e scripts, autenticação JWT/PBKDF2, gestão de usuários, Auditoria e CI com 35 testes xUnit) **já foram concluídos**, restando apenas o provisionamento do servidor Linux em produção e notificações externas futuras.
+
 ## 1. Visão Geral
 
 O **Monitor** será uma plataforma web voltada ao monitoramento de servidores e serviços de uma infraestrutura de TI.
@@ -324,14 +326,14 @@ Responsabilidades principais:
 
 ## Fase 1 — Planejamento
 
-- [ ] Definir problema
-- [ ] Definir objetivo
-- [ ] Definir público-alvo
-- [ ] Definir MVP
-- [ ] Definir funcionalidades
-- [ ] Definir tecnologias
-- [ ] Criar arquitetura inicial
-- [ ] Dividir responsabilidades
+- [x] Definir problema
+- [x] Definir objetivo
+- [x] Definir público-alvo
+- [x] Definir MVP
+- [x] Definir funcionalidades
+- [x] Definir tecnologias
+- [x] Criar arquitetura inicial
+- [x] Dividir responsabilidades
 
 ### Resultado esperado
 
@@ -341,14 +343,14 @@ Documento de escopo e arquitetura inicial definidos.
 
 ## Fase 2 — Back-end Básico
 
-- [ ] Criar repositório
-- [ ] Criar projeto ASP.NET Core
-- [ ] Configurar PostgreSQL
-- [ ] Configurar Entity Framework Core
-- [ ] Criar entidades
-- [ ] Criar migrations
-- [ ] Criar estrutura da API
-- [ ] Criar CRUD de serviços
+- [x] Criar repositório
+- [x] Criar projeto ASP.NET Core
+- [x] Configurar PostgreSQL (e suporte híbrido a SQLite em dev)
+- [x] Configurar Entity Framework Core
+- [x] Criar entidades
+- [x] Criar migrations
+- [x] Criar estrutura da API
+- [x] Criar CRUD de serviços
 
 ### Resultado esperado
 
@@ -358,13 +360,13 @@ API capaz de cadastrar, consultar, alterar e excluir serviços monitorados.
 
 ## Fase 3 — Sistema de Monitoramento
 
-- [ ] Criar mecanismo de verificação
-- [ ] Implementar requisições HTTP/HTTPS
-- [ ] Definir timeout
-- [ ] Determinar status Online/Offline
-- [ ] Registrar tempo de resposta
-- [ ] Registrar data e hora da verificação
-- [ ] Implementar verificações periódicas
+- [x] Criar mecanismo de verificação
+- [x] Implementar requisições HTTP/HTTPS
+- [x] Definir timeout
+- [x] Determinar status Online/Offline/Atenção
+- [x] Registrar tempo de resposta
+- [x] Registrar data e hora da verificação
+- [x] Implementar verificações periódicas
 
 ### Resultado esperado
 
@@ -374,12 +376,12 @@ O sistema consegue verificar automaticamente se um serviço está disponível.
 
 ## Fase 4 — Dashboard
 
-- [ ] Criar interface inicial
-- [ ] Listar serviços monitorados
-- [ ] Exibir status
-- [ ] Exibir tempo de resposta
-- [ ] Exibir última verificação
-- [ ] Exibir quantidade de serviços online/offline
+- [x] Criar interface inicial
+- [x] Listar serviços monitorados
+- [x] Exibir status
+- [x] Exibir tempo de resposta
+- [x] Exibir última verificação
+- [x] Exibir quantidade de serviços online/offline
 
 ### Resultado esperado
 
@@ -389,14 +391,14 @@ Dashboard funcional para visualização do estado da infraestrutura.
 
 ## Fase 5 — Infraestrutura
 
-- [ ] Preparar servidor Linux
-- [ ] Configurar Docker
-- [ ] Criar Dockerfile
-- [ ] Containerizar aplicação
-- [ ] Configurar PostgreSQL
-- [ ] Configurar Nginx
-- [ ] Realizar deploy
-- [ ] Documentar ambiente
+- [ ] Preparar servidor Linux em produção
+- [x] Configurar Docker
+- [x] Criar Dockerfile
+- [x] Containerizar aplicação (`docker-compose.yml`)
+- [x] Configurar PostgreSQL
+- [x] Configurar Nginx (`infra/nginx/nginx.conf`)
+- [ ] Realizar deploy em servidor de produção
+- [x] Documentar ambiente (`docs/GUIA-TESTES-VM.md`)
 
 ### Resultado esperado
 
@@ -406,12 +408,12 @@ Aplicação executando em um ambiente de infraestrutura preparado pela equipe.
 
 ## Fase 6 — Histórico e Indicadores
 
-- [ ] Armazenar verificações
-- [ ] Criar histórico
-- [ ] Calcular disponibilidade
-- [ ] Calcular tempo médio de resposta
-- [ ] Criar gráficos
-- [ ] Registrar períodos de indisponibilidade
+- [x] Armazenar verificações
+- [x] Criar histórico
+- [x] Calcular disponibilidade
+- [x] Calcular tempo médio de resposta
+- [x] Criar gráficos
+- [x] Registrar períodos de indisponibilidade
 
 ### Resultado esperado
 
@@ -421,11 +423,11 @@ O Monitor passa a apresentar não apenas o estado atual, mas também informaçõ
 
 ## Fase 7 — Alertas
 
-- [ ] Detectar indisponibilidade
-- [ ] Criar registros de alerta
-- [ ] Exibir alertas no dashboard
-- [ ] Definir regras de alerta
-- [ ] Avaliar notificações externas
+- [x] Detectar indisponibilidade
+- [x] Criar registros de alerta
+- [x] Exibir alertas no dashboard (com reconhecimento, limpeza e Auditoria)
+- [x] Definir regras de alerta (latência e hardware)
+- [ ] Avaliar notificações externas (e-mail / webhook)
 
 ### Resultado esperado
 

@@ -101,7 +101,7 @@ Você vai abrir um **túnel HTTPS gratuito do Cloudflare** em um **segundo termi
    https://palavras-aleatorias.trycloudflare.com
    ```
 5. **Envie esse link para o seu parceiro no WhatsApp** 5 minutos antes da apresentação!
-   - Ele vai colar esse link no arquivo `agente.json` que já está pronto no PC dele (`dist/agente.json`).
+   - Ele vai colar esse link no arquivo `agente.json` que já está pronto na pasta do agente no PC dele.
    - Você continua apresentando normalmente pelo seu navegador em `http://localhost:5094/` (os dois acessam o mesmo sistema!).
 
 #### Cenário B — Se os dois PCs estiverem na MESMA REDE Wi-Fi (ex.: ambos na sala)
@@ -218,7 +218,7 @@ Aqui é o ponto alto da apresentação! **O PC do seu parceiro (`DESKTOP-6A51M1A
 
 1. Rodar `git pull` no projeto e iniciar a API (`dotnet run --project src/backend/Monitor.API/Monitor.API.csproj --urls "http://*:5094"`).
 2. Abrir `http://localhost:5094/` e testar o login com `admin` / `admin123`.
-3. Se estiver em rede diferente do parceiro: iniciar o `cloudflared.exe tunnel --url http://127.0.0.1:5094` e mandar a URL `https://....trycloudflare.com` no WhatsApp para ele atualizar o `dist/agente.json` dele.
+3. Se estiver em rede diferente do parceiro: iniciar o `cloudflared.exe tunnel --url http://127.0.0.1:5094` e mandar a URL `https://....trycloudflare.com` no WhatsApp para ele atualizar o `agente.json` dele.
 4. **Dica para zerar o banco antes de começar a apresentar** (se quiser começar com tudo limpinho, sem testes anteriores na Auditoria):
    - Pare a API (`Ctrl + C`), apague o arquivo `src/backend/Monitor.API/monitor-dev.db` e rode `dotnet run` novamente — em 3 segundos ele recria tudo zerado!
 5. **Plano B (se a internet da sala cair durante a apresentação):**
