@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Detalhes do serviço · Monitor</title>
-  <link rel="stylesheet" href="../css/base.css?v=8">
+  <link rel="stylesheet" href="../css/base.css?v=9">
 </head>
 <body>
   <div class="app-shell">
@@ -88,6 +88,15 @@
 
             <div class="medidor-card">
               <div class="medidor-topo">
+                <span class="medidor-rotulo">GPU</span>
+                <span class="medidor-valor" id="metrica-gpu">--</span>
+              </div>
+              <div class="barra-progresso"><div class="preenchimento" id="barra-gpu" style="width:0%"></div></div>
+              <div class="medidor-detalhe" id="detalhe-gpu">Sem leitura</div>
+            </div>
+
+            <div class="medidor-card">
+              <div class="medidor-topo">
                 <span class="medidor-rotulo">Memória RAM</span>
                 <span class="medidor-valor" id="metrica-ram">--</span>
               </div>
@@ -107,8 +116,9 @@
 
           <div class="agente-box oculto" id="box-agente-admin">
             <div class="cabecalho-card" style="margin-bottom:0">
-              <span class="subtitulo"><strong>Instalação na VM (Exclusivo ADMIN)</strong> · Token: <span class="mono" id="agente-token-valor">…</span></span>
+              <span class="subtitulo"><strong>Instalação do Agente (.exe / Scripts)</strong> · Token: <span class="mono" id="agente-token-valor">…</span></span>
               <div class="acoes">
+                <button type="button" class="botao pequeno primario" id="btn-baixar-agente-json">↓ Baixar agente.json (.exe)</button>
                 <button type="button" class="botao pequeno" id="btn-copiar-linux">Copiar Linux (.sh)</button>
                 <button type="button" class="botao pequeno" id="btn-copiar-windows">Copiar Windows (.ps1)</button>
                 <button type="button" class="botao pequeno perigo" id="btn-rotacionar-token">Rotacionar Token</button>
@@ -149,6 +159,6 @@
     </div>
   </div>
 
-  <script type="module" src="../js/servico-detalhe.js?v=8"></script>
+  <script type="module" src="../js/servico-detalhe.js?v=9"></script>
 </body>
 </html>

@@ -182,8 +182,9 @@ public static class ConfiguracaoExtensions
 
                 try
                 {
-                    _ = await db.Usuarios.AnyAsync();
-                    _ = await db.MetricasServidor.AnyAsync();
+                    _ = await db.Usuarios.FirstOrDefaultAsync();
+                    _ = await db.MetricasServidor.FirstOrDefaultAsync();
+                    _ = await db.Servicos.FirstOrDefaultAsync();
                 }
                 catch
                 {

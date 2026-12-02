@@ -1,12 +1,12 @@
-import { api } from "./api.js?v=8";
-import { podeExecutarAcao } from "./auth.js?v=8";
-import { CONFIG } from "./config.js?v=8";
-import { inicializarLayout } from "./layout.js?v=8";
+import { api } from "./api.js?v=9";
+import { podeExecutarAcao } from "./auth.js?v=9";
+import { CONFIG } from "./config.js?v=9";
+import { inicializarLayout } from "./layout.js?v=9";
 import {
   ajustarFonteCards, badgeStatus, confirmarModal, escapar, esconderMensagem,
   exibirToast, exportarCsv, formatarDataHora, formatarIntervalo, formatarMs,
   mostrarMensagem, obterParametroUrl, tempoRelativo,
-} from "./utils.js?v=8";
+} from "./utils.js?v=9";
 
 const sessao = inicializarLayout({ telaAtiva: "servico-detalhe", abaAtiva: "dashboard" });
 const id = obterParametroUrl("id");
@@ -36,6 +36,9 @@ const el = {
   metricaCpu: document.getElementById("metrica-cpu"),
   barraCpu: document.getElementById("barra-cpu"),
   detalheCpu: document.getElementById("detalhe-cpu"),
+  metricaGpu: document.getElementById("metrica-gpu"),
+  barraGpu: document.getElementById("barra-gpu"),
+  detalheGpu: document.getElementById("detalhe-gpu"),
   metricaRam: document.getElementById("metrica-ram"),
   barraRam: document.getElementById("barra-ram"),
   detalheRam: document.getElementById("detalhe-ram"),
@@ -45,6 +48,7 @@ const el = {
   boxAgenteAdmin: document.getElementById("box-agente-admin"),
   agenteTokenValor: document.getElementById("agente-token-valor"),
   agenteComandoPreview: document.getElementById("agente-comando-preview"),
+  btnBaixarAgenteJson: document.getElementById("btn-baixar-agente-json"),
   btnCopiarLinux: document.getElementById("btn-copiar-linux"),
   btnCopiarWindows: document.getElementById("btn-copiar-windows"),
   btnRotacionarToken: document.getElementById("btn-rotacionar-token"),
@@ -193,6 +197,18 @@ function renderizarTelemetria(t) {
   el.barraCpu.className = `preenchimento ${classeMedidor(m.cpuPercentual)}`;
   el.detalheCpu.textContent = m.cpuPercentual >= 90 ? "Uso crítico de processador" : "Carga normal do processador";
 
+  if (m.gpuPercentual != null) {
+    el.metricaGpu.textContent = `${m.gpuPercentual}%`;
+    el.barraGpu.style.width = `${Math.min(100, m.gpuPercentual)}%`;
+    el.barraGpu.className = `preenchimento ${classeMedidor(m.gpuPercentual)}`;
+    el.detalheGpu.textContent = m.gpuNome || "Placa de vídeo ativa";
+  } else {
+    el.metricaGpu.textContent = "N/D";
+    el.barraGpu.style.width = "0%";
+    el.barraGpu.className = "preenchimento";
+    el.detalheGpu.textContent = m.gpuNome || "Use Monitor.Agent.exe para GPU";
+  }
+
   el.metricaRam.textContent = `${m.ramPercentual}%`;
   el.barraRam.style.width = `${Math.min(100, m.ramPercentual)}%`;
   el.barraRam.className = `preenchimento ${classeMedidor(m.ramPercentual)}`;
@@ -300,6 +316,26 @@ el.btnExcluir.addEventListener("click", async () => {
   }
 });
 
+el.btnBaixarAgenteJson.addEventListener("click", () => {
+  if (!agenteTokenAtual) return;
+  const origem = CONFIG.API_URL || window.location.origin;
+  const json = JSON.stringify({
+    ApiUrl: origem,
+    Token: agenteTokenAtual,
+    IntervaloSegundos: Math.min(30, servicoAtual?.intervaloSegundos ?? 10),
+  }, null, 2);
+  const blob = new Blob([json], { type: "application/json;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "agente.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  exibirToast("agente.json baixado! Coloque na mesma pasta do Monitor.Agent.exe.");
+});
+
 el.btnCopiarLinux.addEventListener("click", async () => {
   if (!agenteTokenAtual) return;
   const origem = CONFIG.API_URL || window.location.origin;
@@ -369,12 +405,14 @@ el.btnExportarTelemetria.addEventListener("click", async () => {
     const slug = (servicoAtual?.nome ?? `servico-${id}`).toLowerCase().replace(/[^a-z0-9]+/g, "-");
     exportarCsv(
       `monitor-hardware-${slug}.csv`,
-      ["ColetadoEm", "Hostname", "SistemaOperacional", "Cpu%", "Ram%", "RamUsadaMB", "RamTotalMB", "Disco%", "DiscoUsadoGB", "DiscoTotalGB"],
+      ["ColetadoEm", "Hostname", "SistemaOperacional", "Cpu%", "Gpu%", "GpuNome", "Ram%", "RamUsadaMB", "RamTotalMB", "Disco%", "DiscoUsadoGB", "DiscoTotalGB"],
       lista.map((m) => [
         formatarDataHora(m.coletadoEm),
         m.hostname ?? "",
         m.sistemaOperacional ?? "",
         m.cpuPercentual,
+        m.gpuPercentual ?? "",
+        m.gpuNome ?? "",
         m.ramPercentual,
         m.ramUsadaMb ?? "",
         m.ramTotalMb ?? "",

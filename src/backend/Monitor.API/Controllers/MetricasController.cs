@@ -1,28 +1,152 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Monitor.API.Data;
 using Monitor.API.DTOs.Metricas;
 using Monitor.API.Models;
+using Monitor.API.Services.Monitoramento;
 
 namespace Monitor.API.Controllers;
 
 /// <summary>
-/// Recepção de telemetria de hardware (CPU, RAM e Disco) via Mini-Agente
-/// e consulta de séries temporais pelo Dashboard.
+/// Ciclo de vida do Agente executável (conectar/desconectar), recepção de telemetria
+/// (CPU, GPU, RAM, Disco e rede) e consulta de séries temporais pelo Dashboard.
 /// </summary>
 [ApiController]
 [Produces("application/json")]
-public class MetricasController(MonitorDbContext db, ILogger<MetricasController> logger) : ControllerBase
+public class MetricasController(
+    MonitorDbContext db,
+    IOptions<MonitoramentoOptions> opcoesMonitoramento,
+    ILogger<MetricasController> logger) : ControllerBase
 {
     public const string CabecalhoAgenteToken = "X-Agent-Token";
 
     private const double LimiteAlertaCpu = 90.0;
+    private const double LimiteAlertaGpu = 95.0;
     private const double LimiteAlertaRam = 90.0;
     private const double LimiteAlertaDisco = 95.0;
 
     /// <summary>
-    /// Recebe uma leitura de CPU, RAM e Disco enviada pelo Mini-Agente na VM.
+    /// Handshake inicial do Monitor.Agent.exe: valida se o servidor está cadastrado pelo X-Agent-Token,
+    /// ativa o modo agente e marca o servidor como ONLINE imediatamente.
+    /// </summary>
+    [HttpPost("api/agente/conectar")]
+    [AllowAnonymous]
+    [ProducesResponseType<ConectarAgenteResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ConectarAgente(CancellationToken ct)
+    {
+        var (servico, erro) = await AutenticarAgenteAsync(ct);
+        if (erro is not null) return erro;
+
+        var agora = DateTime.UtcNow;
+        var statusAnterior = servico!.StatusAtual;
+
+        servico.UsaAgenteParaStatus = true;
+        servico.StatusAtual = StatusServico.Online;
+        servico.UltimaVerificacaoEm = agora;
+        servico.UltimoHeartbeatAgenteEm = agora;
+        servico.ProximaVerificacaoEm = null;
+
+        db.Verificacoes.Add(new Verificacao
+        {
+            ServicoId = servico.Id,
+            Status = StatusServico.Online,
+            TempoRespostaMs = 1,
+            CodigoHttp = 200,
+            VerificadoEm = agora
+        });
+
+        if (statusAnterior is StatusServico.Offline or StatusServico.Atencao)
+        {
+            var pendentes = await db.Alertas
+                .Where(a => a.ServicoId == servico.Id && a.ResolvidoEm == null && a.Tipo != TipoAlerta.Hardware)
+                .ToListAsync(ct);
+
+            foreach (var p in pendentes)
+            {
+                p.ResolvidoEm = agora;
+                p.Reconhecido = true;
+            }
+
+            db.Alertas.Add(new Alerta
+            {
+                ServicoId = servico.Id,
+                Tipo = TipoAlerta.Recuperacao,
+                StatusAnterior = statusAnterior,
+                StatusNovo = StatusServico.Online,
+                Mensagem = $"[{servico.Nome}] Agente conectado — Servidor ONLINE.",
+                Reconhecido = true,
+                CriadoEm = agora,
+                ResolvidoEm = agora
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Agente conectado ao serviço {Nome} (ID {Id}).", servico.Nome, servico.Id);
+
+        return Ok(new ConectarAgenteResponse(
+            servico.Id,
+            servico.Nome,
+            Math.Clamp(servico.IntervaloSegundos, 5, 60),
+            agora));
+    }
+
+    /// <summary>
+    /// Encerramento gracioso do Monitor.Agent.exe: marca o servidor como OFFLINE imediatamente
+    /// e gera o alerta de indisponibilidade.
+    /// </summary>
+    [HttpPost("api/agente/desconectar")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> DesconectarAgente(CancellationToken ct)
+    {
+        var (servico, erro) = await AutenticarAgenteAsync(ct);
+        if (erro is not null) return erro;
+
+        var agora = DateTime.UtcNow;
+        var statusAnterior = servico!.StatusAtual;
+
+        servico.StatusAtual = StatusServico.Offline;
+        servico.UltimoTempoRespostaMs = null;
+        servico.UltimaVerificacaoEm = agora;
+        servico.UltimoHeartbeatAgenteEm = null;
+
+        const string motivo = "Agente encerrado no servidor monitorado.";
+
+        db.Verificacoes.Add(new Verificacao
+        {
+            ServicoId = servico.Id,
+            Status = StatusServico.Offline,
+            TempoRespostaMs = null,
+            CodigoHttp = null,
+            MensagemErro = motivo,
+            VerificadoEm = agora
+        });
+
+        if (statusAnterior != StatusServico.Offline)
+        {
+            db.Alertas.Add(new Alerta
+            {
+                ServicoId = servico.Id,
+                Tipo = TipoAlerta.Indisponibilidade,
+                StatusAnterior = statusAnterior,
+                StatusNovo = StatusServico.Offline,
+                Mensagem = $"[{servico.Nome}] Ficou OFFLINE — {motivo}",
+                Reconhecido = false,
+                CriadoEm = agora
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger.LogWarning("Agente desconectado do serviço {Nome} (ID {Id}) -> OFFLINE.", servico.Nome, servico.Id);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Recebe uma leitura de CPU, GPU, RAM, Disco e latência de rede enviada pelo agente.
     /// Autenticado via header X-Agent-Token (API Key única do serviço).
     /// </summary>
     [HttpPost("api/metricas")]
@@ -32,30 +156,16 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Registrar([FromBody] EnviarTelemetriaRequest request, CancellationToken ct)
     {
-        if (!Request.Headers.TryGetValue(CabecalhoAgenteToken, out var tokenValores)
-            || string.IsNullOrWhiteSpace(tokenValores.FirstOrDefault()))
-        {
-            return Problem(
-                statusCode: StatusCodes.Status401Unauthorized,
-                title: "Token do agente ausente",
-                detail: $"Envie o cabeçalho '{CabecalhoAgenteToken}' com a API Key do serviço.");
-        }
-
-        var token = tokenValores.First()!.Trim();
-        var servico = await db.Servicos.FirstOrDefaultAsync(s => s.AgenteToken == token, ct);
-        if (servico is null)
-        {
-            return Problem(
-                statusCode: StatusCodes.Status401Unauthorized,
-                title: "Token do agente inválido",
-                detail: "Nenhum serviço cadastrado corresponde ao X-Agent-Token informado.");
-        }
+        var (servico, erro) = await AutenticarAgenteAsync(ct);
+        if (erro is not null) return erro;
 
         var agora = DateTime.UtcNow;
         var metrica = new MetricaServidor
         {
-            ServicoId = servico.Id,
+            ServicoId = servico!.Id,
             CpuPercentual = Math.Round(request.CpuPercentual, 1),
+            GpuPercentual = request.GpuPercentual.HasValue ? Math.Round(request.GpuPercentual.Value, 1) : null,
+            GpuNome = request.GpuNome?.Trim(),
             RamPercentual = Math.Round(request.RamPercentual, 1),
             DiscoPercentual = Math.Round(request.DiscoPercentual, 1),
             RamUsadaMb = request.RamUsadaMb.HasValue ? Math.Round(request.RamUsadaMb.Value, 1) : null,
@@ -69,20 +179,47 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
 
         db.MetricasServidor.Add(metrica);
 
-        // Alerta preditivo quando CPU/RAM/Disco ultrapassa limiar crítico (sem duplicar alerta aberto)
+        // Quando o serviço é gerenciado pelo Monitor.Agent.exe, o envio de telemetria também renova o status Online + latência!
+        if (servico.UsaAgenteParaStatus)
+        {
+            var latencia = request.LatenciaRedeMs;
+            var limiteAtencao = opcoesMonitoramento.Value.LimiteAtencaoMs;
+            var novoStatus = latencia.HasValue && latencia.Value > limiteAtencao
+                ? StatusServico.Atencao
+                : StatusServico.Online;
+
+            servico.StatusAtual = novoStatus;
+            servico.UltimoTempoRespostaMs = latencia;
+            servico.UltimaVerificacaoEm = agora;
+            servico.UltimoHeartbeatAgenteEm = agora;
+
+            db.Verificacoes.Add(new Verificacao
+            {
+                ServicoId = servico.Id,
+                Status = novoStatus,
+                TempoRespostaMs = latencia,
+                CodigoHttp = 200,
+                MensagemErro = novoStatus == StatusServico.Atencao
+                    ? $"Latência do agente acima do limite ({limiteAtencao} ms)."
+                    : null,
+                VerificadoEm = agora
+            });
+        }
+
+        // Alerta preditivo de hardware (CPU, GPU, RAM, Disco)
         await AvaliarAlertaPreventivoAsync(servico, metrica, agora, ct);
 
         await db.SaveChangesAsync(ct);
 
         logger.LogDebug(
-            "Telemetria recebida de {Servico}: CPU={Cpu}%, RAM={Ram}%, Disco={Disco}%",
-            servico.Nome, metrica.CpuPercentual, metrica.RamPercentual, metrica.DiscoPercentual);
+            "Telemetria recebida de {Servico}: CPU={Cpu}%, GPU={Gpu}%, RAM={Ram}%, Disco={Disco}%",
+            servico.Nome, metrica.CpuPercentual, metrica.GpuPercentual, metrica.RamPercentual, metrica.DiscoPercentual);
 
         return Created($"/api/servicos/{servico.Id}/telemetria", ParaResponse(metrica));
     }
 
     /// <summary>
-    /// Retorna a última leitura e o histórico recente de CPU, RAM e Disco de um serviço.
+    /// Retorna a última leitura e o histórico recente de CPU, GPU, RAM e Disco de um serviço.
     /// </summary>
     [HttpGet("api/servicos/{servicoId:int}/telemetria")]
     [Authorize]
@@ -105,8 +242,11 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
             .ToListAsync(ct);
 
         var ultima = leituras.FirstOrDefault();
-        // Considera o agente ativo se enviou leitura nos últimos 3 minutos.
-        var agenteAtivo = ultima is not null && (DateTime.UtcNow - ultima.ColetadoEm) <= TimeSpan.FromMinutes(3);
+        var servico = await db.Servicos.AsNoTracking().FirstAsync(s => s.Id == servicoId, ct);
+
+        // Agente ativo se enviou leitura nos últimos 3 min E (se estiver em modo agente) não foi desconectado.
+        var recente = ultima is not null && (DateTime.UtcNow - ultima.ColetadoEm) <= TimeSpan.FromMinutes(3);
+        var agenteAtivo = recente && (!servico.UsaAgenteParaStatus || servico.UltimoHeartbeatAgenteEm is not null);
 
         return Ok(new TelemetriaResumoResponse(
             servicoId,
@@ -116,7 +256,7 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
     }
 
     /// <summary>
-    /// Consulta a API Key (X-Agent-Token) do serviço para configurar o Mini-Agente na VM (exclusivo Admin).
+    /// Consulta a API Key (X-Agent-Token) do serviço para configurar o Agente (exclusivo Admin).
     /// </summary>
     [HttpGet("api/servicos/{servicoId:int}/agente-token")]
     [Authorize(Roles = nameof(PerfilUsuario.Admin))]
@@ -150,17 +290,41 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
         return Ok(new AgenteTokenResponse(servico.Id, servico.AgenteToken));
     }
 
+    private async Task<(Servico? Servico, IActionResult? Erro)> AutenticarAgenteAsync(CancellationToken ct)
+    {
+        if (!Request.Headers.TryGetValue(CabecalhoAgenteToken, out var tokenValores)
+            || string.IsNullOrWhiteSpace(tokenValores.FirstOrDefault()))
+        {
+            return (null, Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Token do agente ausente",
+                detail: $"Envie o cabeçalho '{CabecalhoAgenteToken}' com a API Key do serviço."));
+        }
+
+        var token = tokenValores.First()!.Trim();
+        var servico = await db.Servicos.FirstOrDefaultAsync(s => s.AgenteToken == token, ct);
+        if (servico is null)
+        {
+            return (null, Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Servidor não cadastrado ou token inválido",
+                detail: "Nenhum serviço cadastrado corresponde ao X-Agent-Token informado."));
+        }
+
+        return (servico, null);
+    }
+
     private async Task AvaliarAlertaPreventivoAsync(
         Servico servico, MetricaServidor m, DateTime agora, CancellationToken ct)
     {
         var problemas = new List<string>();
         if (m.CpuPercentual >= LimiteAlertaCpu) problemas.Add($"CPU em {m.CpuPercentual}%");
+        if (m.GpuPercentual >= LimiteAlertaGpu) problemas.Add($"GPU em {m.GpuPercentual}%");
         if (m.RamPercentual >= LimiteAlertaRam) problemas.Add($"RAM em {m.RamPercentual}%");
         if (m.DiscoPercentual >= LimiteAlertaDisco) problemas.Add($"Disco em {m.DiscoPercentual}%");
 
         if (problemas.Count == 0)
         {
-            // Se todos os recursos voltaram ao normal, resolve automaticamente alertas de hardware pendentes.
             var pendentesHw = await db.Alertas
                 .Where(a => a.ServicoId == servico.Id && a.Tipo == TipoAlerta.Hardware && a.ResolvidoEm == null)
                 .ToListAsync(ct);
@@ -173,7 +337,6 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
             return;
         }
 
-        // Evita flood de alertas: só cria novo alerta de hardware se não houver um pendente nos últimos 15 min.
         var janela = agora.AddMinutes(-15);
         var jaAlertado = await db.Alertas.AnyAsync(
             a => a.ServicoId == servico.Id && !a.Reconhecido && a.Tipo == TipoAlerta.Hardware && a.CriadoEm >= janela, ct);
@@ -196,6 +359,8 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
         m.Id,
         m.ServicoId,
         m.CpuPercentual,
+        m.GpuPercentual,
+        m.GpuNome,
         m.RamPercentual,
         m.DiscoPercentual,
         m.RamUsadaMb,

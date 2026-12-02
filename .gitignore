@@ -1,6 +1,7 @@
 # Artefatos gerados pelo build e restauração .NET
 **/bin/
 **/obj/
+dist/
 
 # Bancos SQLite locais de desenvolvimento
 *.db

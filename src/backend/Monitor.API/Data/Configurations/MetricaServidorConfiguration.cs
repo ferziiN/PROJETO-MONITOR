@@ -12,6 +12,7 @@ public class MetricaServidorConfiguration : IEntityTypeConfiguration<MetricaServ
 
         builder.HasKey(m => m.Id);
 
+        builder.Property(m => m.GpuNome).HasMaxLength(120);
         builder.Property(m => m.Hostname).HasMaxLength(120);
         builder.Property(m => m.SistemaOperacional).HasMaxLength(120);
         builder.Property(m => m.ColetadoEm).IsRequired();

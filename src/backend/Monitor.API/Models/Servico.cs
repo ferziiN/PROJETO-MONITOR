@@ -29,8 +29,14 @@ public class Servico
     /// <summary>Define se o monitoramento está habilitado.</summary>
     public bool Ativo { get; set; } = true;
 
-    /// <summary>API Key utilizada pelo Mini-Agente na VM para enviar métricas de CPU/RAM/Disco.</summary>
+    /// <summary>API Key utilizada pelo Agente no servidor/VM para enviar telemetria e heartbeat.</summary>
     public string AgenteToken { get; set; } = GerarAgenteToken();
+
+    /// <summary>Quando verdadeiro, o status Online/Offline é controlado pelo Monitor.Agent.exe (heartbeat + desconexão).</summary>
+    public bool UsaAgenteParaStatus { get; set; }
+
+    /// <summary>Data/hora UTC do último sinal recebido do Monitor.Agent.exe.</summary>
+    public DateTime? UltimoHeartbeatAgenteEm { get; set; }
 
     public DateTime CriadoEm { get; set; }
     public DateTime AtualizadoEm { get; set; }

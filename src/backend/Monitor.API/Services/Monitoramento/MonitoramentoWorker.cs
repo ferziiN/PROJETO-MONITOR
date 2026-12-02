@@ -59,9 +59,13 @@ public class MonitoramentoWorker(
             var db = scope.ServiceProvider.GetRequiredService<MonitorDbContext>();
             var agora = DateTime.UtcNow;
 
+            // 1) Verifica se algum servidor em Modo Agente (.exe) parou de enviar heartbeat (queda brusca)
+            await VerificarHeartbeatsExpiradosAsync(db, agora, ct);
+
+            // 2) Busca serviços HTTP/HTTPS (que não dependem do agente) com verificação vencida
             idsVencidos = await db.Servicos
                 .AsNoTracking()
-                .Where(s => s.Ativo && (s.ProximaVerificacaoEm == null || s.ProximaVerificacaoEm <= agora))
+                .Where(s => s.Ativo && !s.UsaAgenteParaStatus && (s.ProximaVerificacaoEm == null || s.ProximaVerificacaoEm <= agora))
                 .OrderBy(s => s.ProximaVerificacaoEm)
                 .Select(s => s.Id)
                 .ToListAsync(ct);
@@ -91,6 +95,55 @@ public class MonitoramentoWorker(
                 logger.LogError(ex, "Falha ao verificar o serviço {ServicoId}.", id);
             }
         });
+    }
+
+    private async Task VerificarHeartbeatsExpiradosAsync(MonitorDbContext db, DateTime agora, CancellationToken ct)
+    {
+        var agentesOnline = await db.Servicos
+            .Where(s => s.Ativo && s.UsaAgenteParaStatus && s.StatusAtual != Models.StatusServico.Offline)
+            .ToListAsync(ct);
+
+        var alterou = false;
+        foreach (var servico in agentesOnline)
+        {
+            var toleranciaSegundos = Math.Max(35, servico.IntervaloSegundos * 2 + 10);
+            if (servico.UltimoHeartbeatAgenteEm is null ||
+                (agora - servico.UltimoHeartbeatAgenteEm.Value).TotalSeconds > toleranciaSegundos)
+            {
+                var anterior = servico.StatusAtual;
+                const string motivo = "Agente sem resposta (processo encerrado ou perda de rede).";
+
+                servico.StatusAtual = Models.StatusServico.Offline;
+                servico.UltimoTempoRespostaMs = null;
+                servico.UltimaVerificacaoEm = agora;
+                servico.UltimoHeartbeatAgenteEm = null;
+
+                db.Verificacoes.Add(new Models.Verificacao
+                {
+                    ServicoId = servico.Id,
+                    Status = Models.StatusServico.Offline,
+                    MensagemErro = motivo,
+                    VerificadoEm = agora
+                });
+
+                db.Alertas.Add(new Models.Alerta
+                {
+                    ServicoId = servico.Id,
+                    Tipo = Models.TipoAlerta.Indisponibilidade,
+                    StatusAnterior = anterior,
+                    StatusNovo = Models.StatusServico.Offline,
+                    Mensagem = $"[{servico.Nome}] Ficou OFFLINE — {motivo}",
+                    Reconhecido = false,
+                    CriadoEm = agora
+                });
+
+                alterou = true;
+                logger.LogWarning("Heartbeat expirado para {Nome} -> marcado como OFFLINE.", servico.Nome);
+            }
+        }
+
+        if (alterou)
+            await db.SaveChangesAsync(ct);
     }
 
     private async Task LimparHistoricoAntigoAsync(CancellationToken ct)

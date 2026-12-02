@@ -94,6 +94,13 @@ namespace Monitor.API.Migrations
                     b.Property<double?>("DiscoUsadoGb")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("GpuNome")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<double?>("GpuPercentual")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Hostname")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
@@ -186,8 +193,14 @@ namespace Monitor.API.Migrations
                     b.Property<DateTime?>("UltimaVerificacaoEm")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("UltimoHeartbeatAgenteEm")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("UltimoTempoRespostaMs")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("UsaAgenteParaStatus")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

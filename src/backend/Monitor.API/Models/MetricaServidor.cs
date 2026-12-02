@@ -13,6 +13,12 @@ public class MetricaServidor
     /// <summary>Uso percentual de CPU (0 a 100).</summary>
     public double CpuPercentual { get; set; }
 
+    /// <summary>Uso percentual de GPU (0 a 100), quando disponível.</summary>
+    public double? GpuPercentual { get; set; }
+
+    /// <summary>Modelo/nome da placa de vídeo detectada no cliente.</summary>
+    public string? GpuNome { get; set; }
+
     /// <summary>Uso percentual de memória RAM (0 a 100).</summary>
     public double RamPercentual { get; set; }
 

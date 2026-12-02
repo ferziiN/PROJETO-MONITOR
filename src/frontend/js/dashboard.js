@@ -1,11 +1,11 @@
-import { api } from "./api.js?v=8";
-import { ehAdmin, podeAcessarTela, podeExecutarAcao } from "./auth.js?v=8";
-import { CONFIG } from "./config.js?v=8";
-import { atualizarContadorAlertasSidebar, inicializarLayout } from "./layout.js?v=8";
+import { api } from "./api.js?v=9";
+import { ehAdmin, podeAcessarTela, podeExecutarAcao } from "./auth.js?v=9";
+import { CONFIG } from "./config.js?v=9";
+import { atualizarContadorAlertasSidebar, inicializarLayout } from "./layout.js?v=9";
 import {
   ajustarFonteCards, badgeStatus, escapar, esconderMensagem, exibirToast,
   formatarIntervalo, formatarMs, mostrarMensagem, obterParametroUrl, tempoRelativo,
-} from "./utils.js?v=8";
+} from "./utils.js?v=9";
 
 const sessao = inicializarLayout({ telaAtiva: "dashboard" });
 const admin = ehAdmin(sessao);
