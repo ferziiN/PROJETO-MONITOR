@@ -252,7 +252,7 @@ public static class ConfiguracaoExtensions
                     new Servico
                     {
                         Nome = "Monitor API (Self Health)",
-                        Endereco = "localhost",
+                        Endereco = "127.0.0.1",
                         Porta = 5094,
                         Endpoint = "/health",
                         Tipo = TipoProtocolo.Http,

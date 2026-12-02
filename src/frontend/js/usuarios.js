@@ -1,9 +1,9 @@
-import { api } from "./api.js?v=7";
-import { inicializarLayout } from "./layout.js?v=7";
+import { api } from "./api.js?v=8";
+import { inicializarLayout } from "./layout.js?v=8";
 import {
   confirmarModal, escapar, esconderMensagem, exibirToast,
   formatarDataHora, mostrarMensagem,
-} from "./utils.js?v=7";
+} from "./utils.js?v=8";
 
 const sessao = inicializarLayout({ telaAtiva: "usuarios" });
 

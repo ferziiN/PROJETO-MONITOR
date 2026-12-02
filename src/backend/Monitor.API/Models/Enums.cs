@@ -39,7 +39,10 @@ public enum TipoAlerta
     Lentidao = 2,
 
     /// <summary>Serviço voltou a responder normalmente (Online).</summary>
-    Recuperacao = 3
+    Recuperacao = 3,
+
+    /// <summary>Consumo crítico de hardware reportado pelo Mini-Agente (CPU, RAM ou Disco).</summary>
+    Hardware = 4
 }
 
 /// <summary>

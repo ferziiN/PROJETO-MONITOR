@@ -158,19 +158,32 @@ public class MetricasController(MonitorDbContext db, ILogger<MetricasController>
         if (m.RamPercentual >= LimiteAlertaRam) problemas.Add($"RAM em {m.RamPercentual}%");
         if (m.DiscoPercentual >= LimiteAlertaDisco) problemas.Add($"Disco em {m.DiscoPercentual}%");
 
-        if (problemas.Count == 0) return;
+        if (problemas.Count == 0)
+        {
+            // Se todos os recursos voltaram ao normal, resolve automaticamente alertas de hardware pendentes.
+            var pendentesHw = await db.Alertas
+                .Where(a => a.ServicoId == servico.Id && a.Tipo == TipoAlerta.Hardware && a.ResolvidoEm == null)
+                .ToListAsync(ct);
+
+            foreach (var p in pendentesHw)
+            {
+                p.ResolvidoEm = agora;
+                p.Reconhecido = true;
+            }
+            return;
+        }
 
         // Evita flood de alertas: só cria novo alerta de hardware se não houver um pendente nos últimos 15 min.
         var janela = agora.AddMinutes(-15);
         var jaAlertado = await db.Alertas.AnyAsync(
-            a => a.ServicoId == servico.Id && !a.Reconhecido && a.Tipo == TipoAlerta.Lentidao && a.CriadoEm >= janela, ct);
+            a => a.ServicoId == servico.Id && !a.Reconhecido && a.Tipo == TipoAlerta.Hardware && a.CriadoEm >= janela, ct);
 
         if (jaAlertado) return;
 
         db.Alertas.Add(new Alerta
         {
             ServicoId = servico.Id,
-            Tipo = TipoAlerta.Lentidao,
+            Tipo = TipoAlerta.Hardware,
             StatusAnterior = servico.StatusAtual,
             StatusNovo = StatusServico.Atencao,
             Mensagem = $"[{servico.Nome}] Alerta preventivo de hardware — {string.Join(", ", problemas)}.",

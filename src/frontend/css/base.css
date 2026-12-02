@@ -700,7 +700,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   border: 1px solid var(--cor-borda);
   border-left: 4px solid var(--cor-offline);
 }
-.item-alerta.lentidao { border-left-color: var(--cor-atencao); }
+.item-alerta.lentidao,
+.item-alerta.hardware { border-left-color: var(--cor-atencao); }
 .item-alerta.recuperacao { border-left-color: var(--cor-online); }
 .item-alerta.reconhecido { opacity: .62; }
 .item-alerta .meta { font-size: .78rem; color: var(--cor-texto-suave); }

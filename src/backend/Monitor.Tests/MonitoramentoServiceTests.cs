@@ -104,6 +104,44 @@ public class MonitoramentoServiceTests
         Assert.Equal(TipoAlerta.Recuperacao, alertas[1].Tipo);
     }
 
+    [Fact]
+    public async Task RecuperacaoHttp_NaoDeveFecharAlertaDeHardwarePendente()
+    {
+        // Arrange
+        using var banco = new BancoTesteHelper();
+        var servico = new Servico
+        {
+            Nome = "Notebook HP",
+            Endereco = "192.168.1.78",
+            StatusAtual = StatusServico.Offline
+        };
+        banco.Contexto.Servicos.Add(servico);
+        await banco.Contexto.SaveChangesAsync();
+
+        banco.Contexto.Alertas.Add(new Alerta
+        {
+            ServicoId = servico.Id,
+            Tipo = TipoAlerta.Hardware,
+            StatusAnterior = StatusServico.Online,
+            StatusNovo = StatusServico.Atencao,
+            Mensagem = "Disco em 95,3%",
+            Reconhecido = false,
+            CriadoEm = DateTime.UtcNow.AddMinutes(-3)
+        });
+        await banco.Contexto.SaveChangesAsync();
+
+        var verificador = new FakeVerificador(new ResultadoVerificacao(StatusServico.Online, 15, 200, null));
+        var sut = new MonitoramentoService(banco.Contexto, verificador, NullLogger<MonitoramentoService>.Instance);
+
+        // Act
+        await sut.VerificarAsync(servico.Id);
+
+        // Assert — alerta de hardware deve continuar aberto/pendente
+        var alertaHw = await banco.Contexto.Alertas.SingleAsync(a => a.Tipo == TipoAlerta.Hardware);
+        Assert.False(alertaHw.Reconhecido);
+        Assert.Null(alertaHw.ResolvidoEm);
+    }
+
     private sealed class FakeVerificador(ResultadoVerificacao resultado) : IVerificadorHttp
     {
         public Task<ResultadoVerificacao> VerificarAsync(Uri url, CancellationToken ct)

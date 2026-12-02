@@ -1,12 +1,12 @@
-import { api } from "./api.js?v=7";
-import { podeExecutarAcao } from "./auth.js?v=7";
-import { CONFIG } from "./config.js?v=7";
-import { inicializarLayout } from "./layout.js?v=7";
+import { api } from "./api.js?v=8";
+import { podeExecutarAcao } from "./auth.js?v=8";
+import { CONFIG } from "./config.js?v=8";
+import { inicializarLayout } from "./layout.js?v=8";
 import {
   ajustarFonteCards, badgeStatus, confirmarModal, escapar, esconderMensagem,
   exibirToast, exportarCsv, formatarDataHora, formatarIntervalo, formatarMs,
   mostrarMensagem, obterParametroUrl, tempoRelativo,
-} from "./utils.js?v=7";
+} from "./utils.js?v=8";
 
 const sessao = inicializarLayout({ telaAtiva: "servico-detalhe", abaAtiva: "dashboard" });
 const id = obterParametroUrl("id");

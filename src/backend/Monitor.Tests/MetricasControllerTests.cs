@@ -62,9 +62,43 @@ public class MetricasControllerTests
         Assert.Equal(1, await banco.Contexto.MetricasServidor.CountAsync());
 
         var alerta = await banco.Contexto.Alertas.SingleAsync();
-        Assert.Equal(TipoAlerta.Lentidao, alerta.Tipo);
+        Assert.Equal(TipoAlerta.Hardware, alerta.Tipo);
+        Assert.Equal(DateTimeKind.Utc, alerta.CriadoEm.Kind);
         Assert.Contains("CPU em 94", alerta.Mensagem);
         Assert.Contains("RAM em 91", alerta.Mensagem);
+    }
+
+    [Fact]
+    public async Task Registrar_DeveAutoResolverAlertaDeHardware_QuandoRecursosNormalizarem()
+    {
+        // Arrange
+        using var banco = new BancoTesteHelper();
+        var servico = new Servico { Nome = "VM Produção", Endereco = "10.0.0.15" };
+        banco.Contexto.Servicos.Add(servico);
+        await banco.Contexto.SaveChangesAsync();
+
+        var controller = CriarController(banco, tokenHeader: servico.AgenteToken);
+
+        // Act — 1º envio crítico (Disco 96%), 2º envio normalizado (Disco 70%)
+        await controller.Registrar(new EnviarTelemetriaRequest
+        {
+            CpuPercentual = 40,
+            RamPercentual = 60,
+            DiscoPercentual = 96.0
+        }, CancellationToken.None);
+
+        await controller.Registrar(new EnviarTelemetriaRequest
+        {
+            CpuPercentual = 30,
+            RamPercentual = 55,
+            DiscoPercentual = 70.0
+        }, CancellationToken.None);
+
+        // Assert
+        var alerta = await banco.Contexto.Alertas.SingleAsync();
+        Assert.Equal(TipoAlerta.Hardware, alerta.Tipo);
+        Assert.True(alerta.Reconhecido);
+        Assert.NotNull(alerta.ResolvidoEm);
     }
 
     private static MetricasController CriarController(BancoTesteHelper banco, string? tokenHeader)

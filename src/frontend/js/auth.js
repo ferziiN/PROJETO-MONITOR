@@ -1,4 +1,4 @@
-import { api } from "./api.js?v=7";
+import { api } from "./api.js?v=8";
 
 const CHAVE_SESSAO = "monitor.sessao";
 

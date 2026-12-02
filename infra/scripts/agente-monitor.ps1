@@ -6,7 +6,7 @@
   .\agente-monitor.ps1 -ApiUrl "http://localhost:5094" -Token "mon_seu_token" -Once
 
 .EXAMPLE
-  .\agente-monitor.ps1 -ApiUrl "http://192.168.0.10:5094" -Token "mon_seu_token" -IntervaloSegundos 30
+  .\agente-monitor.ps1 -ApiUrl "http://192.168.1.162:5094" -Token "mon_seu_token" -IntervaloSegundos 30
 #>
 param(
     [string]$ApiUrl = "http://localhost:5094",
@@ -18,8 +18,31 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Obter-CpuPercentual {
+    # 1) Método mais preciso no Windows 10/11: Performance Counter em tempo real
+    try {
+        $amostra = (Get-Counter '\Processor(_Total)\% Processor Time' -ErrorAction Stop).CounterSamples[0].CookedValue
+        return [math]::Round([math]::Min(100, [math]::Max(0, $amostra)), 1)
+    }
+    catch {}
+
+    # 2) Fallback 1: WMI PerfFormattedData (funciona em sistemas PT-BR/EN-US caso o nome do contador varie)
+    try {
+        $perf = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction Stop
+        if ($null -ne $perf -and $null -ne $perf.PercentProcessorTime) {
+            return [math]::Round([math]::Min(100, [math]::Max(0, [double]$perf.PercentProcessorTime)), 1)
+        }
+    }
+    catch {}
+
+    # 3) Fallback 2: WMI legado Win32_Processor
+    $legado = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
+    if ($null -eq $legado) { return 0.0 }
+    return [math]::Round([math]::Min(100, [math]::Max(0, [double]$legado)), 1)
+}
+
 function Enviar-Metricas {
-    $cpu = [math]::Round((Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average, 1)
+    $cpu = Obter-CpuPercentual
 
     $os = Get-CimInstance Win32_OperatingSystem
     $ramTotalMb = [math]::Round($os.TotalVisibleMemorySize / 1024, 1)

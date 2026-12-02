@@ -27,15 +27,24 @@ export function formatarMs(ms) {
   return ms == null ? "--" : `${ms} ms`;
 }
 
+/** Interpreta datas ISO garantindo UTC caso o sufixo 'Z' ou offset esteja ausente. */
+function parseDataUtc(iso) {
+  if (!iso) return null;
+  const texto = String(iso);
+  const temFuso = /[zZ]$|[+-]\d{2}:\d{2}$/.test(texto);
+  return new Date(temFuso ? texto : `${texto}Z`);
+}
+
 export function formatarDataHora(iso) {
-  if (!iso) return "--";
-  return new Date(iso).toLocaleString("pt-BR");
+  const data = parseDataUtc(iso);
+  return data ? data.toLocaleString("pt-BR") : "--";
 }
 
 /** "há 12s", "há 3 min"... */
 export function tempoRelativo(iso) {
-  if (!iso) return "nunca";
-  const segundos = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  const data = parseDataUtc(iso);
+  if (!data) return "nunca";
+  const segundos = Math.max(0, Math.round((Date.now() - data.getTime()) / 1000));
   if (segundos < 5) return "agora";
   if (segundos < 60) return `há ${segundos}s`;
   if (segundos < 3600) return `há ${Math.floor(segundos / 60)} min`;

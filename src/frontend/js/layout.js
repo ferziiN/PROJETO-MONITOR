@@ -1,8 +1,8 @@
 import {
   ehAdmin, encerrarSessao, exigirAutenticacao,
   PERMISSOES_POR_PERFIL, podeAcessarTela,
-} from "./auth.js?v=7";
-import { escapar, exibirToast } from "./utils.js?v=7";
+} from "./auth.js?v=8";
+import { escapar, exibirToast } from "./utils.js?v=8";
 
 /** Ícones vetoriais SVG estilo Apple SF Symbols (monocromáticos, herdam currentColor). */
 const ICONES_SF = {

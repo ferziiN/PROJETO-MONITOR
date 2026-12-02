@@ -100,9 +100,9 @@ public class MonitoramentoService(
         else if (resultado.Status == StatusServico.Online
                  && (statusAnterior is StatusServico.Offline or StatusServico.Atencao))
         {
-            // Resolve automaticamente alertas pendentes deste serviço
+            // Resolve automaticamente apenas alertas de rede/latência (não fecha alertas de hardware CPU/RAM/Disco)
             var pendentes = await db.Alertas
-                .Where(a => a.ServicoId == servico.Id && a.ResolvidoEm == null)
+                .Where(a => a.ServicoId == servico.Id && a.ResolvidoEm == null && a.Tipo != TipoAlerta.Hardware)
                 .ToListAsync(ct);
 
             foreach (var pendente in pendentes)
