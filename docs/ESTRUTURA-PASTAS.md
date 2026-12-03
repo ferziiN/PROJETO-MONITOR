@@ -33,7 +33,7 @@ ProjetoMonitor/
 
 Documentação técnica, planejamento e guias do projeto.
 
-- `GUIA-APRESENTACAO.md` — Guia simples e roteiro completo para apresentação do sistema (instalação local, cadastro do agente e perguntas frequentes)
+- `GUIA-DE-USO.md` — Manual prático de instalação e operação em ambiente local (SQLite) e produção (Docker/PostgreSQL/Nginx), incluindo uso do `Monitor.Agent.exe`
 - `ESCOPO-PROJETO.md` — Documento de escopo inicial e marcos do projeto
 - `ROADMAP-DEV.md` — Roadmap prático de sprints, entregas realizadas e evoluções futuras
 - `MATRIZ-5W2H.md` — Análise 5W2H e decisões técnicas registradas após o Pitch

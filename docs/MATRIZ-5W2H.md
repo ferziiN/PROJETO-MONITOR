@@ -1,7 +1,7 @@
 # Matriz 5W2H — Projeto Monitor
 
 > Análise estruturada elaborada no planejamento inicial do projeto (30/09/2026) utilizando a metodologia 5W2H.  
-> **Nota de atualização:** além do MVP descrito abaixo, as evoluções previstas (histórico, alertas com limpeza, telemetria de CPU/GPU/RAM/Disco via `Monitor.Agent.exe` e scripts, autenticação JWT/PBKDF2 com perfis `ADMIN`/`USUÁRIO`, módulo de Auditoria, banco híbrido SQLite/PostgreSQL e CI com 35 testes xUnit) **já foram implementadas** — consulte o [ROADMAP-DEV.md](./ROADMAP-DEV.md) e o [GUIA-APRESENTACAO.md](./GUIA-APRESENTACAO.md) para o estado atual.
+> **Nota de atualização:** além do MVP descrito abaixo, as evoluções previstas (histórico, alertas com limpeza, telemetria de CPU/GPU/RAM/Disco via `Monitor.Agent.exe` e scripts, autenticação JWT/PBKDF2 com perfis `ADMIN`/`USUÁRIO`, módulo de Auditoria, banco híbrido SQLite/PostgreSQL e CI com 35 testes xUnit) **já foram implementadas** — consulte o [ROADMAP-DEV.md](./ROADMAP-DEV.md) e o [GUIA-DE-USO.md](./GUIA-DE-USO.md) para o estado atual.
 
 ---
 

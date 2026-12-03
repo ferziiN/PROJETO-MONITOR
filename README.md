@@ -27,7 +27,7 @@ dotnet run --project src/backend/Monitor.API/Monitor.API.csproj --urls "http://*
 
 ### Documentação do Projeto
 
-- [Guia de Apresentação](./docs/GUIA-APRESENTACAO.md) — explicação simples do sistema, passo a passo local e perguntas frequentes
+- [Guia de Uso (Local e Produção)](./docs/GUIA-DE-USO.md) — como instalar, rodar localmente ou em produção (Docker/PostgreSQL/Nginx) e conectar o agente
 - [Estrutura de Pastas](./docs/ESTRUTURA-PASTAS.md) — organização de código, testes, agente e infraestrutura
 - [Roadmap de Desenvolvimento](./docs/ROADMAP-DEV.md) — sprints, entregas concluídas e evoluções futuras
 - [Guia de Testes em VM](./docs/GUIA-TESTES-VM.md) — validação com Docker, Nginx, PostgreSQL e agentes
